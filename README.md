@@ -706,7 +706,5 @@ This platform aims to:
 If you find this project helpful, please give it a star on GitHub!
 
 ---
-
-**Made with ❤️ for South Sudanese Students**
 # Last updated: Thu, Dec  4, 2025  8:32:41 AM
 
