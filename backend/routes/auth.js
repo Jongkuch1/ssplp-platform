@@ -64,10 +64,6 @@ router.post('/login', async (req, res) => {
       return res.status(400).json({ message: 'Invalid credentials' });
     }
 
-    // Update lastActive without triggering full-document validation
-    // (temporarily disabled to avoid validation errors on malformed user docs)
-    // await User.findByIdAndUpdate(user._id, { lastActive: Date.now() });
-
     const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
     res.json({
