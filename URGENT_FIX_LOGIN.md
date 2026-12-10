@@ -23,9 +23,9 @@ You need to add **3 environment variables**. For each one:
 
 1. Click the **"Add New"** button
 2. In the **"Key"** field, type: `MONGODB_URI`
-3. In the **"Value"** field, paste this EXACT text:
+3. In the **"Value"** field, paste your own MongoDB Atlas connection string:
    ```
-   mongodb+srv://janyar_db_user:Jongkuch123%23@cluster0.m9sprac.mongodb.net/ssplp?retryWrites=true&w=majority&appName=Cluster0
+   your_mongodb_uri
    ```
 4. Under **"Environment"**, check ALL THREE boxes:
    - ✅ Production
@@ -37,7 +37,7 @@ You need to add **3 environment variables**. For each one:
 
 1. Click **"Add New"** button again
 2. In the **"Key"** field, type: `JWT_SECRET`
-3. In the **"Value"** field, paste: `ssplp_secret_key_2024_secure_token`
+3. In the **"Value"** field, paste your own secure random secret: `your_jwt_secret`
 4. Check ALL THREE environment boxes:
    - ✅ Production
    - ✅ Preview
