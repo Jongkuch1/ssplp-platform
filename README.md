@@ -167,13 +167,13 @@ This will install:
 
 #### 2.3 Configure Environment Variables
 
-The `.env` file is already configured with MongoDB Atlas connection. **No changes needed** unless you want to use your own database.
+Copy `backend/.env.example` to `backend/.env` and fill in your own values. **Never commit your real `.env` file.**
 
-**Existing `.env` file:**
+**Example `.env` file:**
 ```env
 PORT=5000
-MONGODB_URI=mongodb+srv://janyar_db_user:Jongkuch123%23@cluster0.m9sprac.mongodb.net/ssplp?retryWrites=true&w=majority&appName=Cluster0
-JWT_SECRET=ssplp_secret_key_2024_secure_token
+MONGODB_URI=your_mongodb_uri
+JWT_SECRET=your_jwt_secret
 NODE_ENV=development
 ```
 
@@ -334,8 +334,8 @@ git push -u origin main
 6. Add environment variables:
    ```
    PORT=5000
-   MONGODB_URI=mongodb+srv://janyar_db_user:Jongkuch123%23@cluster0.m9sprac.mongodb.net/ssplp?retryWrites=true&w=majority&appName=Cluster0
-   JWT_SECRET=ssplp_secret_key_2024_secure_token
+   MONGODB_URI=your_mongodb_uri
+   JWT_SECRET=your_jwt_secret
    NODE_ENV=production
    ```
 7. Click "Create Web Service"

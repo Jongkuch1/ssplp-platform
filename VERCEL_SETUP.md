@@ -16,8 +16,8 @@ Your application is failing to login because **environment variables are not con
 
 | Variable Name | Value | Environment |
 |--------------|-------|-------------|
-| `MONGODB_URI` | `mongodb+srv://janyar_db_user:Jongkuch123%23@cluster0.m9sprac.mongodb.net/ssplp?retryWrites=true&w=majority&appName=Cluster0` | Production, Preview, Development |
-| `JWT_SECRET` | `ssplp_secret_key_2024_secure_token` | Production, Preview, Development |
+| `MONGODB_URI` | `your_mongodb_uri` | Production, Preview, Development |
+| `JWT_SECRET` | `your_jwt_secret` | Production, Preview, Development |
 | `NODE_ENV` | `production` | Production |
 | `PORT` | `5000` | All |
 
