@@ -34,6 +34,13 @@ app.get('/api/health', (req, res) => {
   res.json({ status: 'OK', message: 'SSPLP Backend Running' });
 });
 
+const path = require("path");
+const root = path.join(__dirname, "..");
+app.use("/student", express.static(path.join(root, "frontend/student-dashboard")));
+app.use("/teacher", express.static(path.join(root, "frontend/teacher-dashboard")));
+app.use("/admin", express.static(path.join(root, "frontend/admin-dashboard")));
+app.use("/", express.static(path.join(root, "public")));
+
 const PORT = process.env.PORT || 5000;
 app.listen(PORT, () => {
   console.log(`🚀 Server running on port ${PORT}`);
