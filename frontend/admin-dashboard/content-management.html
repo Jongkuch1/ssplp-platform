@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Content Management - SSPLP</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -18,18 +18,21 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
-                <a href="admin-content.html" class="nav-link active" data-i18n="contentApproval">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
-                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
+                <a href="admin-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="user-management.html" class="nav-link"><i class="fas fa-users"></i> <span data-i18n="users">Users</span></a>
+                <a href="admin-content.html" class="nav-link"><i class="fas fa-check-circle"></i> <span data-i18n="contentApproval">Content approval</span></a>
+                <a href="content-management.html" class="nav-link active" aria-current="page"><i class="fas fa-folder-open"></i> <span data-i18n="learningFiles">Learning files</span></a>
+                <a href="admin-assign-subjects.html" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> <span data-i18n="assignSubjects">Assign subjects</span></a>
+                <a href="admin-reports.html" class="nav-link"><i class="fas fa-file-alt"></i> <span data-i18n="reports">Reports</span></a>
+                <a href="security-audit.html" class="nav-link"><i class="fas fa-shield-alt"></i> <span data-i18n="securityAudit">Security audit</span></a>
+                <a href="system-settings.html" class="nav-link"><i class="fas fa-cog"></i> <span data-i18n="systemSettings">System settings</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -41,7 +44,7 @@
         </div>
     </nav>
 
-    <section class="content-management">
+    <section class="page">
         <div class="container">
             <h1><i class="fas fa-folder-open"></i> Content Management</h1>
             <p>Upload and manage learning materials for students</p>
@@ -101,18 +104,18 @@
 
         Store.live(() => {
             document.getElementById('contentList').innerHTML = Store.list('resources').map(r => `
-                <div class="content-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e5e7eb;">
+                <div class="content-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid var(--line);">
                     <div>
                         <strong>${esc(r.title)}</strong>
-                        <p style="margin: 5px 0; color: #64748b;">${esc(r.subject)} • ${esc(r.type)} • ${nameOf(r.teacherId, 'Unknown')} • ${statusLabel(r.status)}</p>
+                        <p style="margin: 5px 0; color: var(--muted);">${esc(r.subject)} • ${esc(r.type)} • ${nameOf(r.teacherId, 'Unknown')} • ${statusLabel(r.status)}</p>
                         <small>${formatDate(r.uploadedAt)}</small>
                     </div>
                     <div style="display: flex; gap: 5px;">
                         <button class="btn btn-sm btn-primary" onclick="Store.openResource('${r.id}').catch(e => alert(e.message))">Open</button>
-                        <button class="btn btn-sm" aria-label="Delete ${esc(r.title)}" onclick="deleteContent('${r.id}')" style="background: #ef4444; color: white;"><i class="fas fa-trash"></i></button>
+                        <button class="btn btn-sm" aria-label="Delete ${esc(r.title)}" onclick="deleteContent('${r.id}')" style="background: var(--red); color: white;"><i class="fas fa-trash"></i></button>
                     </div>
                 </div>
-            `).join('') || '<p style="color: #64748b;">No content uploaded yet</p>';
+            `).join('') || '<p style="color: var(--muted);">No content uploaded yet</p>';
         });
 
         const readFile = file => new Promise((resolve, reject) => {

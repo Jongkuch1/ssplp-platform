@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Performance Reports - SSPLP</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -19,21 +19,23 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
-                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
-                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
-                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="progress.html" class="nav-link active" data-i18n="progress">Progress</a>
+                <a href="student-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="subjects.html" class="nav-link"><i class="fas fa-book"></i> <span data-i18n="subjects">Subjects</span></a>
+                <a href="student-quizzes.html" class="nav-link"><i class="fas fa-clipboard-list"></i> <span data-i18n="quizzes">Quizzes</span></a>
+                <a href="student-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="student-resources.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="tutoring.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="tutoring">Tutoring</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="progress.html" class="nav-link"><i class="fas fa-chart-line"></i> <span data-i18n="progress">Progress</span></a>
+                <a href="student-reports.html" class="nav-link active" aria-current="page"><i class="fas fa-file-alt"></i> <span data-i18n="reports">Reports</span></a>
+                <a href="download-manager.html" class="nav-link"><i class="fas fa-download"></i> <span data-i18n="downloads">Downloads</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -45,7 +47,7 @@
         </div>
     </nav>
 
-    <section style="padding: 40px 0;">
+    <section class="page">
         <div class="container">
             <h1><i class="fas fa-file-alt"></i> Performance Reports</h1>
             <p>View and download your academic performance reports</p>
@@ -87,16 +89,16 @@
             const subjects = Object.entries(bySubject).map(([subject, scores]) => ({ subject, count: scores.length, score: average(scores) }));
 
             const letter = s => (s >= 80 ? 'A' : s >= 70 ? 'B' : s >= 60 ? 'C' : s >= 50 ? 'D' : 'F');
-            const colour = s => (s >= 70 ? '#10b981' : s >= 60 ? '#f59e0b' : '#ef4444');
+            const colour = s => (s >= 70 ? 'var(--green)' : s >= 60 ? 'var(--amber)' : 'var(--red)');
             const box = (value, label) => `
-                <div style="text-align: center; padding: 20px; background: #f3f0ff; border-radius: 8px;">
-                    <h3 style="color: #6d28d9; font-size: 2rem; margin: 0;">${value}</h3>
+                <div style="text-align: center; padding: 20px; background: var(--nile-tint); border-radius: 8px;">
+                    <h3 style="color: var(--nile); font-size: 2rem; margin: 0;">${value}</h3>
                     <p style="margin: 5px 0;">${label}</p>
                 </div>`;
 
             document.getElementById('reportContent').innerHTML = `
                 <div style="padding: 30px;">
-                    <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid #6d28d9; padding-bottom: 20px;">
+                    <div style="text-align: center; margin-bottom: 30px; border-bottom: 2px solid var(--nile); padding-bottom: 20px;">
                         <h2>South Sudan Personalized Learning Platform</h2>
                         <h3>${type === 'monthly' ? 'Monthly' : 'Termly'} Performance Report</h3>
                         <p><strong>Student:</strong> ${esc(user.name)} | <strong>Grade:</strong> ${esc(user.grade || 'N/A')}</p>
@@ -113,8 +115,8 @@
                     <h3 style="margin-top: 30px;">Subject Performance</h3>
                     <table style="width: 100%; border-collapse: collapse; margin-top: 15px;">
                         <thead>
-                            <tr style="background: #f3f0ff; border-bottom: 2px solid #6d28d9;">
-                                <th style="padding: 12px; text-align: left;">Subject</th>
+                            <tr style="background: var(--nile-tint); border-bottom: 2px solid var(--nile);">
+                                <th style="padding: 12px; text-align: start;">Subject</th>
                                 <th style="padding: 12px;">Attempts</th>
                                 <th style="padding: 12px;">Average Score</th>
                                 <th style="padding: 12px;">Grade</th>
@@ -122,12 +124,12 @@
                         </thead>
                         <tbody>
                             ${subjects.map(s => `
-                                <tr style="border-bottom: 1px solid #e5e7eb; text-align: center;">
-                                    <td style="padding: 12px; text-align: left;">${esc(s.subject)}</td>
+                                <tr style="border-bottom: 1px solid var(--line); text-align: center;">
+                                    <td style="padding: 12px; text-align: start;">${esc(s.subject)}</td>
                                     <td style="padding: 12px;">${s.count}</td>
                                     <td style="padding: 12px; color: ${colour(s.score)}; font-weight: 600;">${s.score}%</td>
                                     <td style="padding: 12px; font-weight: 600;">${letter(s.score)}</td>
-                                </tr>`).join('') || '<tr><td colspan="4" style="padding: 20px; text-align: center; color: #6b7280;">No quiz data available</td></tr>'}
+                                </tr>`).join('') || '<tr><td colspan="4" style="padding: 20px; text-align: center; color: var(--muted);">No quiz data available</td></tr>'}
                         </tbody>
                     </table>
 
@@ -143,7 +145,7 @@
                         <li>Continue accessing learning resources regularly.</li>
                     </ul>
 
-                    <div style="margin-top: 40px; padding-top: 20px; border-top: 2px solid #e5e7eb; text-align: center; color: #6b7280;">
+                    <div style="margin-top: 40px; padding-top: 20px; border-top: 2px solid var(--line); text-align: center; color: var(--muted);">
                         <p>This report is generated automatically by SSPLP</p>
                         <p>For questions, contact: name@example.com</p>
                     </div>

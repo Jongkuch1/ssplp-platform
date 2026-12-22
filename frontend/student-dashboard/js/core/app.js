@@ -7,6 +7,12 @@ const SUBJECT_ICONS = {
     'ICT': 'fa-laptop-code', 'History': 'fa-landmark', 'Geography': 'fa-globe', 'Commerce': 'fa-briefcase',
     'Accounting': 'fa-coins', 'Literature': 'fa-book-open', 'CRE': 'fa-cross', 'Citizenship': 'fa-flag'
 };
+const SUBJECT_COLOURS = {
+    'Mathematics': '#1f4e9c', 'English': '#b02a37', 'Physics': '#5a3a94', 'Chemistry': '#0f6f78',
+    'Biology': '#2f7d32', 'Agriculture': '#6b6a16', 'Additional Mathematics': '#15356e',
+    'ICT': '#37474f', 'History': '#7a4a21', 'Geography': '#17699a', 'Commerce': '#a5480f',
+    'Accounting': '#0e5a47', 'Literature': '#8c2463', 'CRE': '#4a4fa3', 'Citizenship': '#222b28'
+};
 const SUBJECTS = Object.keys(SUBJECT_ICONS);
 const subjectIcon = subject => SUBJECT_ICONS[subject] || 'fa-book';
 
@@ -14,6 +20,9 @@ const subjectIcon = subject => SUBJECT_ICONS[subject] || 'fa-book';
 
 const formatDate = value => (value ? new Date(value).toLocaleDateString() : '');
 const formatDateTime = value => (value ? new Date(value).toLocaleString() : '');
+// Short enough for a list, such as "Sun 10 Jan, 10:00".
+const formatShort = value => new Date(value).toLocaleString(getCurrentLanguage() === 'ar' ? 'ar' : 'en-GB',
+    { weekday: 'short', day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 const average = numbers => (numbers.length ? Math.round(numbers.reduce((a, b) => a + b, 0) / numbers.length) : 0);
 const nameOf = (id, fallback) => esc(Store.list('users').find(u => u.id === id)?.name || fallback);
 
@@ -27,11 +36,21 @@ function fillSubjects(id) {
     SUBJECTS.forEach(subject => select.add(new Option(subject, subject)));
 }
 
+const countCourses = n => (getCurrentLanguage() === 'en' ? `${n} ${n === 1 ? 'course' : 'courses'}` : `${n} ${t('courses')}`);
+
+// An exercise book in the subject's colour, with up to three lines on its label.
+function subjectBook(subject, href, title, ...lines) {
+    return `<a class="book" href="${href}" style="--cover: ${SUBJECT_COLOURS[subject] || '#3c5a52'};">
+        <span class="book-label"><strong>${esc(title)}</strong>${lines.map(line => `<span>${line}</span>`).join('')}</span>
+        <i class="fas ${subjectIcon(subject)}"></i>
+    </a>`;
+}
+
 function avatar(user, size) {
     const box = `width: ${size}px; height: ${size}px; border-radius: 50%; flex-shrink: 0;`;
     if (user.profilePicture) return `<img src="${esc(user.profilePicture)}" alt="" style="${box} object-fit: cover;">`;
     const initials = (user.name || '?').split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-    return `<span style="${box} background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: ${Math.round(size * 0.4)}px;">${esc(initials)}</span>`;
+    return `<span style="${box} background: var(--nile); color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: ${Math.round(size * 0.4)}px;">${esc(initials)}</span>`;
 }
 
 // A session can still be joined until it ends.
@@ -39,8 +58,8 @@ const isUpcoming = s => new Date(s.datetime).getTime() + (s.duration || 60) * 60
 const byTime = (a, b) => new Date(a.datetime) - new Date(b.datetime);
 
 function joinButton(session) {
-    if (session.status === 'requested') return '<span style="color: #b45309;">Waiting for the teacher</span>';
-    if (!session.meetLink) return '<span style="color: #6b7280;">No link yet</span>';
+    if (session.status === 'requested') return '<span style="color: var(--amber);">Waiting for the teacher</span>';
+    if (!session.meetLink) return '<span style="color: var(--muted);">No link yet</span>';
     return `<a href="${esc(session.meetLink)}" target="_blank" rel="noopener" class="btn btn-primary" style="white-space: nowrap;">
         <i class="fas fa-video"></i> Join</a>`;
 }
@@ -48,11 +67,10 @@ function joinButton(session) {
 // Opens a box over the page. `html` must already be safe.
 function openDialog(title, html) {
     const dialog = document.createElement('dialog');
-    dialog.style.cssText = 'border: none; border-radius: 12px; padding: 24px; width: min(640px, 92vw); max-height: 85vh; overflow-y: auto; margin: auto;';
     dialog.innerHTML = `
-        <h2 style="margin: 0 0 15px 0;">${esc(title)}</h2>
+        <h2>${esc(title)}</h2>
         <div>${html}</div>
-        <div style="margin-top: 20px; text-align: right;"><button type="button" class="btn btn-secondary" data-close>Close</button></div>`;
+        <div class="modal-actions"><button type="button" class="btn btn-secondary" data-close>Close</button></div>`;
     dialog.addEventListener('click', e => {
         if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
     });
@@ -67,8 +85,8 @@ const questionText = question => (typeof question === 'string' ? question : ques
 
 function statusLabel(status) {
     const [text, colour] = {
-        active: ['Live', '#059669'], approved: ['Live', '#059669'], rejected: ['Rejected', '#b91c1c']
-    }[status] || ['Waiting for approval', '#b45309'];
+        active: ['Live', 'var(--green)'], approved: ['Live', 'var(--green)'], rejected: ['Rejected', 'var(--red)']
+    }[status] || ['Waiting for approval', 'var(--amber)'];
     return `<span style="color: ${colour}; font-weight: 600;">${text}</span>`;
 }
 
@@ -122,7 +140,6 @@ function showProfilePicture() {
         holder.id = 'navProfilePic';
         button.querySelector('i')?.remove();
         button.prepend(holder);
-        button.style.cssText += 'display: flex; align-items: center; gap: 8px;';
     }
     holder.innerHTML = avatar(user, 32);
 }
@@ -136,7 +153,6 @@ function showUnreadMessages() {
         const badge = document.createElement('span');
         badge.className = 'message-badge';
         badge.textContent = unread;
-        badge.style.cssText = 'margin-left: 5px; background: #ef4444; color: white; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: bold;';
         link.appendChild(badge);
     });
 }

@@ -4,8 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>SSPLP - South Sudan Personalized Learning Platform</title>
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/student/css/fonts.css">
+    <link rel="icon" href="/student/logo.svg" type="image/svg+xml">
     <style>
         * {
             margin: 0;
@@ -14,8 +14,8 @@
         }
         
         body {
-            font-family: 'Poppins', sans-serif;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            font-family: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
+            background: #0e5a47;
             min-height: 100vh;
         }
         
@@ -45,7 +45,7 @@
             gap: 10px;
             font-size: 1.5rem;
             font-weight: 700;
-            color: #667eea;
+            color: #0e5a47;
         }
         
         .nav-links {
@@ -61,7 +61,7 @@
         }
         
         .nav-links a:hover {
-            color: #667eea;
+            color: #0e5a47;
         }
         
         .nav-right {
@@ -90,16 +90,16 @@
         }
         
         .lang-btn.active {
-            background: #667eea;
+            background: #0e5a47;
             color: white;
         }
         
         .lang-btn:hover {
-            color: #667eea;
+            color: #0e5a47;
         }
         
         .btn-signin {
-            background: #667eea;
+            background: #0e5a47;
             color: white;
             padding: 0.5rem 1.5rem;
             border-radius: 25px;
@@ -126,7 +126,7 @@
         }
         
         .highlight {
-            color: #ffd700;
+            color: #f3b51b;
         }
         
         .hero p {
@@ -153,7 +153,7 @@
         
         .btn-primary {
             background: white;
-            color: #667eea;
+            color: #0e5a47;
         }
         
         .btn-outline {
@@ -169,7 +169,7 @@
         
         .btn-outline:hover {
             background: white;
-            color: #667eea;
+            color: #0e5a47;
         }
         
         /* Auth Container */
@@ -200,8 +200,8 @@
         }
         
         .auth-tab.active {
-            color: #667eea;
-            border-bottom-color: #667eea;
+            color: #0e5a47;
+            border-bottom-color: #0e5a47;
         }
         
         .auth-form {
@@ -234,13 +234,13 @@
         
         .form-group input:focus, .form-group select:focus {
             outline: none;
-            border-color: #667eea;
+            border-color: #0e5a47;
         }
         
         .btn-submit {
             width: 100%;
             padding: 1rem;
-            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            background: #0e5a47;
             color: white;
             border: none;
             border-radius: 10px;
@@ -305,13 +305,13 @@
         }
         
         .feature-card h3 {
-            color: #667eea;
+            color: #0e5a47;
             margin-bottom: 1rem;
         }
         
         /* Footer */
         footer {
-            background: #2c3e50;
+            background: #0b3d31;
             color: white;
             padding: 3rem 2rem 1rem;
         }
@@ -330,7 +330,7 @@
         
         .footer-column h4 {
             margin-bottom: 1rem;
-            color: #ffd700;
+            color: #f3b51b;
         }
         
         .footer-column ul {
@@ -416,7 +416,7 @@
     <nav class="navbar">
         <div class="nav-container">
             <div class="nav-brand">
-                <i class="fas fa-graduation-cap"></i>
+                <img src="/student/logo.svg" alt="" width="34" height="34">
                 <span>SSPLP</span>
             </div>
             <div class="nav-links">
@@ -504,17 +504,17 @@
             <h2>What You Get</h2>
             <div class="features-grid">
                 <div class="feature-card">
-                    <i class="fas fa-brain fa-3x" style="color: #667eea; margin-bottom: 1rem;"></i>
+                    <i class="fas fa-brain fa-3x" style="color: #0e5a47; margin-bottom: 1rem;"></i>
                     <h3>Smart Recommendations</h3>
                     <p>Get lesson suggestions based on what you're learning and how you're doing.</p>
                 </div>
                 <div class="feature-card">
-                    <i class="fas fa-chalkboard-teacher fa-3x" style="color: #667eea; margin-bottom: 1rem;"></i>
+                    <i class="fas fa-chalkboard-teacher fa-3x" style="color: #0e5a47; margin-bottom: 1rem;"></i>
                     <h3>Online Tutoring</h3>
                     <p>Book one-on-one or group sessions with teachers when you need help.</p>
                 </div>
                 <div class="feature-card">
-                    <i class="fas fa-wifi fa-3x" style="color: #667eea; margin-bottom: 1rem;"></i>
+                    <i class="fas fa-wifi fa-3x" style="color: #0e5a47; margin-bottom: 1rem;"></i>
                     <h3>Works Offline</h3>
                     <p>Download lessons and study without internet. Perfect for areas with poor connection.</p>
                 </div>
@@ -545,7 +545,7 @@
                 </div>
             </div>
             <div class="footer-bottom">
-                <p>&copy; 2025 SSPLP. All Rights Reserved.</p>
+                <p>&copy; 2026 SSPLP. All Rights Reserved.</p>
             </div>
         </div>
     </footer>
@@ -657,7 +657,7 @@
                 aboutSSPLP: 'About SSPLP',
                 aboutDesc: 'Making quality education accessible to students across South Sudan, online and offline.',
                 quickLinks: 'Quick Links',
-                allRights: '© 2025 SSPLP. All Rights Reserved.'
+                allRights: '© ' + new Date().getFullYear() + ' SSPLP. All Rights Reserved.'
             },
             ar: {
                 home: 'الرئيسية',
@@ -688,7 +688,7 @@
                 aboutSSPLP: 'حول SSPLP',
                 aboutDesc: 'جعل التعليم الجيد متاحًا للطلاب في جميع أنحاء جنوب السودان، عبر الإنترنت وبدونه.',
                 quickLinks: 'روابط سريعة',
-                allRights: '© 2025 SSPLP. جميع الحقوق محفوظة.'
+                allRights: '© ' + new Date().getFullYear() + ' SSPLP. جميع الحقوق محفوظة.'
             }
         };
         

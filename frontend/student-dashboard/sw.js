@@ -1,10 +1,10 @@
 // Lets the pages open offline: the network comes first, and the last good copy
 // is used when there is no connection. Data requests are left alone, because
 // js/core/store.js keeps its own copy of the data.
-const CACHE_NAME = 'ssplp-v2';
+const CACHE_NAME = 'ssplp-v3';
 const PAGES = [
     'index.html', 'login.html', 'student-dashboard.html', 'subjects.html', 'subject-detail.html', 'student-quizzes.html', 'take-quiz.html',
-    'student-assignments.html', 'messaging.html', 'progress.html', 'css/style.css', 'logo.svg',
+    'student-assignments.html', 'messaging.html', 'progress.html', 'css/style.css', 'css/fonts.css', 'css/fonts/readex-pro-latin.woff2', 'css/fonts/icons.woff2', 'logo.svg',
     'js/core/api.js', 'js/core/store.js', 'js/core/i18n.js', 'js/core/app.js'
 ];
 

@@ -4,13 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Student Dashboard - Learn South Sudan</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="css/student-features.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -20,21 +19,23 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="student-dashboard.html" class="nav-link active" data-i18n="home">Home</a>
-                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
-                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
-                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
-                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
+                <a href="student-dashboard.html" class="nav-link active" aria-current="page"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="subjects.html" class="nav-link"><i class="fas fa-book"></i> <span data-i18n="subjects">Subjects</span></a>
+                <a href="student-quizzes.html" class="nav-link"><i class="fas fa-clipboard-list"></i> <span data-i18n="quizzes">Quizzes</span></a>
+                <a href="student-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="student-resources.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="tutoring.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="tutoring">Tutoring</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="progress.html" class="nav-link"><i class="fas fa-chart-line"></i> <span data-i18n="progress">Progress</span></a>
+                <a href="student-reports.html" class="nav-link"><i class="fas fa-file-alt"></i> <span data-i18n="reports">Reports</span></a>
+                <a href="download-manager.html" class="nav-link"><i class="fas fa-download"></i> <span data-i18n="downloads">Downloads</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -46,109 +47,55 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
-            <div class="welcome-section">
-                <h1><span data-i18n="welcome">Welcome</span>, <span id="studentName">Student</span>! 👋</h1>
-                <p data-i18n="pickUpWhereLeft">Pick up where you left off or start something new</p>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <i class="fas fa-chart-line"></i>
-                    <h3 id="overallProgress">0%</h3>
-                    <p data-i18n="overallProgress">Overall Progress</p>
+            <div class="page-head">
+                <div>
+                    <h1><span data-i18n="hello">Hello</span>, <span id="studentName"></span></h1>
+                    <p data-i18n="pickUpWhereLeft">Pick up where you left off or start something new</p>
                 </div>
-                <div class="stat-card">
-                    <i class="fas fa-clock"></i>
-                    <h3 id="timeSpent">0 min</h3>
-                    <p data-i18n="timeSpent">Time Spent Today</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-download"></i>
-                    <h3 id="downloadedCount">0</h3>
-                    <p data-i18n="downloadedMaterials">Downloaded Materials</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-calendar"></i>
-                    <h3 id="upcomingCount">0</h3>
-                    <p data-i18n="upcomingSessions">Upcoming Sessions</p>
-                </div>
+                
             </div>
 
             <div class="dashboard-content">
-                <div class="main-content">
-                    <div class="card">
-                        <h2><i class="fas fa-lightbulb"></i> <span data-i18n="suggestedLessons">Suggested Lessons</span></h2>
-                        <div id="recommendations" class="recommendations-grid">
-                            <!-- FR02: Adaptive recommendations -->
+                <div>
+                    <section>
+                        <div class="section-head"><h2 data-i18n="toDo">To do</h2></div>
+                        <div class="rows" id="toDo"></div>
+                    </section>
+
+                    <section>
+                        <div class="section-head">
+                            <h2 data-i18n="mySubjects">My Subjects</h2>
+                            <a href="subjects.html" data-i18n="allSubjects">All subjects</a>
                         </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2><i class="fas fa-video"></i> <span data-i18n="yourUpcomingSessions">Your Upcoming Sessions</span></h2>
-                        <div id="upcomingSessions" class="sessions-list">
-                            <!-- FR05: Virtual tutoring -->
-                        </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2><i class="fas fa-download"></i> <span data-i18n="downloadedContent">Downloaded Content</span></h2>
-                        <div id="downloadedContent" class="downloads-list">
-                            <!-- FR04: Offline content -->
-                        </div>
-                    </div>
+                        <div class="books" id="books"></div>
+                    </section>
                 </div>
-                
-                <div class="sidebar">
-                    <div class="card">
-                        <h2 data-i18n="quickActions">Quick Actions</h2>
-                        <div class="quick-actions">
-                            <a href="subjects.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-book"></i>
-                                <span data-i18n="viewSubjects">View Subjects</span>
-                            </a>
-                            <a href="student-quizzes.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-question-circle"></i>
-                                <span data-i18n="takeQuiz">Take Quiz</span>
-                                <span class="action-badge" id="quizzesBadge" style="display: none;"></span>
-                            </a>
-                            <a href="student-assignments.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-tasks"></i>
-                                <span data-i18n="assignments">Assignments</span>
-                                <span class="action-badge" id="assignmentsBadge" style="display: none;"></span>
-                            </a>
-                            <a href="tutoring.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-chalkboard-teacher"></i>
-                                <span data-i18n="viewSessions">View Sessions</span>
-                                <span class="action-badge" id="tutoringBadge" style="display: none;"></span>
-                            </a>
-                            <a href="progress.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-chart-line"></i>
-                                <span data-i18n="checkProgress">Check Progress</span>
-                            </a>
-                            <a href="student-reports.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-file-alt"></i>
-                                <span>Performance Reports</span>
-                            </a>
-                            <a href="download-manager.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-download"></i>
-                                <span data-i18n="downloadMaterials">Download Materials</span>
-                            </a>
-                            <a href="messaging.html" class="quick-action" style="position: relative;">
-                                <i class="fas fa-question"></i>
-                                <span data-i18n="askForHelp">Ask for Help</span>
-                                <span class="action-badge" id="helpBadge" style="display: none;"></span>
-                            </a>
+
+                <div>
+                    <section class="card">
+                        <h2 data-i18n="myProgress">My progress</h2>
+                        <div class="meter"><span id="meter"></span></div>
+                        <dl class="figures">
+                            <div><dt data-i18n="done">Done</dt><dd id="overallProgress"></dd></div>
+                            <div><dt data-i18n="quizAverage">Quiz average</dt><dd id="quizAverage"></dd></div>
+                            <div><dt data-i18n="timeToday">Time today</dt><dd id="timeSpent"></dd></div>
+                        </dl>
+                    </section>
+
+                    <section>
+                        <div class="section-head"><h2 data-i18n="suggestedLessons">Suggested Lessons</h2></div>
+                        <div class="rows" id="recommendations"></div>
+                    </section>
+
+                    <section>
+                        <div class="section-head">
+                            <h2 data-i18n="savedOffline">Saved for offline</h2>
+                            <a href="download-manager.html" data-i18n="downloads">Downloads</a>
                         </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2 data-i18n="whatsAvailable">What's Available</h2>
-                        <div id="platformInfo" class="info-list">
-                            <!-- Real subjects will be loaded here -->
-                        </div>
-                    </div>
+                        <div class="rows" id="downloadedContent"></div>
+                    </section>
                 </div>
             </div>
         </div>
@@ -161,104 +108,103 @@
     <script>
         function render() {
             const user = Store.user();
-            const quizzes = Store.list('quizzes');
-            const assignments = Store.list('assignments');
             const attempts = Store.list('quizAttempts');
             const submissions = Store.list('submissions');
             const courses = Store.list('courses');
-            const sessions = Store.list('bookings').filter(isUpcoming).sort(byTime);
-            const downloads = readJSON('downloadedAssets', []);
+            const quizzes = Store.list('quizzes');
+            const assignments = Store.list('assignments');
+            const newQuizzes = quizzes.filter(q => !attempts.some(a => a.quizId === q.id));
+            const newAssignments = assignments.filter(a => !submissions.some(s => s.assignmentId === a.id));
 
             document.getElementById('studentName').textContent = user.name || translateRole('student');
+            showToDo(newQuizzes, newAssignments);
 
-            // Overall progress is the share of quizzes and assignments that are done.
             const total = quizzes.length + assignments.length;
-            const done = quizzes.filter(q => attempts.some(a => a.quizId === q.id)).length +
-                assignments.filter(a => submissions.some(s => s.assignmentId === a.id)).length;
-            document.getElementById('overallProgress').textContent = (total ? Math.round((done / total) * 100) : 0) + '%';
-            document.getElementById('timeSpent').textContent = minutesToday() + ' min';
-            document.getElementById('downloadedCount').textContent = downloads.length;
-            document.getElementById('upcomingCount').textContent = sessions.length;
+            const done = total - newQuizzes.length - newAssignments.length;
+            const scores = marked(attempts).map(a => a.score);
+            document.getElementById('meter').style.width = `${total ? (done / total) * 100 : 0}%`;
+            document.getElementById('overallProgress').textContent = `${done} / ${total}`;
+            document.getElementById('quizAverage').textContent = scores.length ? `${average(scores)}%` : '-';
+            showTime();
 
-            showRecommendations(courses, attempts);
+            // Subjects with lessons come first, so the shelf always starts with something to read.
+            const count = subject => courses.filter(c => c.subject === subject).length;
+            document.getElementById('books').innerHTML = [...SUBJECTS].sort((a, b) => count(b) - count(a)).slice(0, 8)
+                .map(subject => subjectBook(subject, `subject-detail.html?subject=${encodeURIComponent(subject)}`, subject,
+                    countCourses(count(subject)))).join('');
 
-            document.getElementById('upcomingSessions').innerHTML = sessions.map(s => `
-                <div class="session-card" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 10px;">
-                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px;">
-                        <div>
-                            <h3 style="margin: 0 0 5px 0;">${esc(s.title || s.type + ' session')}</h3>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-user"></i> ${esc(s.teacherName)}</p>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-clock"></i> ${formatDateTime(s.datetime)}</p>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-users"></i> ${esc(s.type)}</p>
-                        </div>
-                        ${joinButton(s)}
-                    </div>
-                </div>
-            `).join('') || `<p>${t('noUpcomingSessions')} <a href="tutoring.html">${t('bookSession')}</a></p>`;
+            showSuggestions(courses, attempts);
 
-            document.getElementById('downloadedContent').innerHTML = downloads.map(d => `
-                <div class="download-item">
-                    <i class="fas fa-file"></i>
-                    <span>${esc(d.title)}</span>
-                    <small>${formatDate(d.downloadedAt)}</small>
-                </div>
-            `).join('') || `<p>${t('noDownloadedContent')} <a href="download-manager.html">${t('downloadMaterialsLink')}</a></p>`;
-
-            document.getElementById('platformInfo').innerHTML = SUBJECTS.map(subject => {
-                const count = courses.filter(c => c.subject === subject).length;
-                return `
-                    <a href="subject-detail.html?subject=${encodeURIComponent(subject)}" class="info-item" style="padding: 10px; border-bottom: 1px solid #e5e7eb; display: flex; justify-content: space-between; align-items: center; color: inherit; text-decoration: none;">
-                        <span><i class="fas ${subjectIcon(subject)}" style="color: #6d28d9; margin-right: 8px;"></i> <strong>${subject}</strong></span>
-                        <span style="color: #6b7280; font-size: 0.85rem;">${count} ${count === 1 ? 'course' : 'courses'}</span>
-                    </a>`;
-            }).join('');
-
-            const now = new Date();
-            showBadge('quizzesBadge', quizzes.filter(q => !attempts.some(a => a.quizId === q.id)).length, 'New');
-            showBadge('assignmentsBadge', assignments.filter(a =>
-                new Date(a.dueDate) > now && !submissions.some(s => s.assignmentId === a.id)).length, 'Due');
-            showBadge('tutoringBadge', sessions.length, 'Upcoming');
-            showBadge('helpBadge', Store.list('messages').filter(m => m.to === user.id && !m.read).length, 'Unread');
+            document.getElementById('downloadedContent').innerHTML = readJSON('downloadedAssets', []).slice(0, 4).map(d => `
+                <div class="row"><i class="fas fa-file"></i><div>${esc(d.title)}</div></div>
+            `).join('') || `<p class="empty">${t('noDownloadedContent')}</p>`;
 
             translatePage();
         }
 
-        // Suggests courses in the student's weakest subjects first.
-        function showRecommendations(courses, attempts) {
-            const scores = {};
-            marked(attempts).forEach(a => (scores[a.subject] ||= []).push(a.score));
-            const weak = Object.entries(scores)
-                .map(([subject, list]) => ({ subject, average: average(list) }))
-                .filter(s => s.average < 70)
-                .sort((a, b) => a.average - b.average)
-                .map(s => s.subject);
-            const rank = course => (weak.includes(course.subject) ? weak.indexOf(course.subject) : weak.length);
+        // Everything the student can act on, the nearest date first.
+        function showToDo(quizzes, assignments) {
+            const now = new Date();
+            const items = [
+                ...Store.list('bookings').filter(isUpcoming).map(s => ({
+                    at: s.datetime, icon: 'fa-video', title: s.title || s.subject,
+                    text: `${esc(s.teacherName)}, ${formatShort(s.datetime)}`, button: joinButton(s)
+                })),
+                ...assignments.map(a => {
+                    const late = new Date(a.dueDate) < now;
+                    return {
+                        at: a.dueDate, icon: 'fa-tasks', title: a.title,
+                        text: `${esc(a.subject)}, <span class="${late ? 'late' : ''}">${t(late ? 'overdue' : 'due')} ${formatShort(a.dueDate)}</span>`,
+                        button: `<a class="btn btn-primary btn-sm" href="student-assignments.html">${t('open')}</a>`
+                    };
+                }),
+                ...quizzes.map(q => ({
+                    at: null, icon: 'fa-clipboard-list', title: q.title,
+                    text: `${esc(q.subject)}, ${q.timeLimit} ${t('minutes')}`,
+                    button: `<button class="btn btn-primary btn-sm" onclick="startQuiz('${q.id}')">${t('start')}</button>`
+                }))
+            ].sort((a, b) => (a.at ? new Date(a.at) : Infinity) - (b.at ? new Date(b.at) : Infinity));
 
-            document.getElementById('recommendations').innerHTML = [...courses].sort((a, b) => rank(a) - rank(b)).slice(0, 3).map(c => {
-                const isWeak = weak.includes(c.subject);
-                const colour = isWeak ? '#ef4444' : '#6d28d9';
-                return `
-                    <a class="recommendation-card" href="subject-detail.html?subject=${encodeURIComponent(c.subject)}" style="display: block; color: inherit; text-decoration: none; border: 1px solid ${isWeak ? '#ef4444' : '#e5e7eb'}; border-radius: 8px; padding: 20px; position: relative;">
-                        ${isWeak ? '<span style="position: absolute; top: 10px; right: 10px; background: #ef4444; color: white; padding: 4px 8px; border-radius: 4px; font-size: 0.75rem;">Needs Practice</span>' : ''}
-                        <i class="fas ${subjectIcon(c.subject)}" style="font-size: 2.5rem; color: ${colour}; margin-bottom: 10px;"></i>
-                        <h4 style="margin: 10px 0 5px 0;">${esc(c.title)}</h4>
-                        <p style="color: #6b7280; margin: 5px 0; font-size: 0.9rem;">${esc(c.subject)}</p>
-                        <p style="color: #6b7280; margin: 5px 0; font-size: 0.85rem;"><i class="fas fa-user"></i> ${nameOf(c.teacherId, 'Teacher')}</p>
-                        <p style="color: #6b7280; margin: 5px 0; font-size: 0.85rem;"><i class="fas fa-book-open"></i> ${(c.modules || []).length} modules</p>
-                    </a>`;
-            }).join('') || '<p style="grid-column: 1/-1; text-align: center; color: #64748b;">No courses available yet. <a href="subjects.html">Browse subjects</a></p>';
+            document.getElementById('toDo').innerHTML = items.slice(0, 5).map(item => `
+                <div class="row">
+                    <i class="fas ${item.icon}"></i>
+                    <div><strong>${esc(item.title)}</strong><p>${item.text}</p></div>
+                    ${item.button}
+                </div>
+            `).join('') || `<p class="empty">${t('nothingToDo')}</p>`;
         }
 
-        function showBadge(id, count, word) {
-            const badge = document.getElementById(id);
-            badge.textContent = `${count} ${word}`;
-            badge.style.display = count ? 'block' : 'none';
+        // Suggests courses in the student's weakest subjects first.
+        function showSuggestions(courses, attempts) {
+            const scores = {};
+            marked(attempts).forEach(a => (scores[a.subject] ||= []).push(a.score));
+            const weak = Object.keys(scores).filter(s => average(scores[s]) < 70)
+                .sort((a, b) => average(scores[a]) - average(scores[b]));
+            const rank = course => (weak.includes(course.subject) ? weak.indexOf(course.subject) : weak.length);
+
+            document.getElementById('recommendations').innerHTML = [...courses].sort((a, b) => rank(a) - rank(b)).slice(0, 3).map(c => `
+                <div class="row">
+                    <i class="fas ${subjectIcon(c.subject)}" style="color: ${SUBJECT_COLOURS[c.subject]};"></i>
+                    <div>
+                        <a href="subject-detail.html?subject=${encodeURIComponent(c.subject)}">${esc(c.title)}</a>
+                        <p>${esc(c.subject)}${weak.includes(c.subject) ? ', <span class="late">needs practice</span>' : ''}</p>
+                    </div>
+                </div>
+            `).join('') || '<p class="empty">No lessons have been published yet.</p>';
+        }
+
+        function showTime() {
+            document.getElementById('timeSpent').textContent = `${minutesToday()} ${t('minutes')}`;
+        }
+
+        function startQuiz(quizId) {
+            localStorage.setItem('currentQuizId', quizId);
+            location.href = 'take-quiz.html';
         }
 
         Store.live(render);
-        setInterval(() => {
-            document.getElementById('timeSpent').textContent = minutesToday() + ' min';
-        }, 30000);
+        addEventListener('ssplp:language', render);
+        setInterval(showTime, 30000);
     </script>
 </body>
 </html>

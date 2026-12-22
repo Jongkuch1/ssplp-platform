@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Teacher Dashboard - Learn South Sudan</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/teacher-features.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -19,19 +18,22 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="teacher-dashboard.html" class="nav-link active" data-i18n="home">Home</a>
-                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
+                <a href="teacher-dashboard.html" class="nav-link active" aria-current="page"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="teacher-courses.html" class="nav-link"><i class="fas fa-book"></i> <span data-i18n="courses">Courses</span></a>
+                <a href="teacher-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="grading-queue.html" class="nav-link"><i class="fas fa-check-circle"></i> <span data-i18n="grading">Grading</span></a>
+                <a href="teacher-upload.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="teacher-schedule-meeting.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="meetings">Meetings</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="teacher-students.html" class="nav-link"><i class="fas fa-users"></i> <span data-i18n="students">Students</span></a>
+                <a href="teacher-analytics.html" class="nav-link"><i class="fas fa-chart-bar"></i> <span data-i18n="analytics">Analytics</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -43,98 +45,61 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
-            <div class="welcome-section">
-                <h1><span data-i18n="welcomeBackTeacher">Welcome back</span>, <span id="teacherName">Teacher</span>! 👋</h1>
-                <p data-i18n="manageCoursesDesc">Manage your courses, grade assignments, and check on your students</p>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <i class="fas fa-users"></i>
-                    <h3 id="totalStudents">-</h3>
-                    <p data-i18n="totalStudents">Total Students</p>
+            <div class="page-head">
+                <div>
+                    <h1><span data-i18n="hello">Hello</span>, <span id="teacherName"></span></h1>
+                    <p data-i18n="manageCoursesDesc">Manage your courses, grade assignments, and check on your students</p>
                 </div>
-                <div class="stat-card">
-                    <i class="fas fa-user-check"></i>
-                    <h3 id="activeStudents">-</h3>
-                    <p data-i18n="activeStudents">Active Students</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-chart-line"></i>
-                    <h3 id="avgClassScore">-</h3>
-                    <p data-i18n="classAverage">Class Average</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-book"></i>
-                    <h3 id="totalCourses">-</h3>
-                    <p data-i18n="totalCourses">Total Courses</p>
+                <div class="actions">
+                    <a href="course-builder.html" class="btn btn-primary"><i class="fas fa-plus"></i> <span data-i18n="createCourse">Create Course</span></a>
+                    <a href="create-quiz.html" class="btn btn-secondary" data-i18n="createQuiz">Create Quiz</a>
+                    <a href="assignment-builder.html" class="btn btn-secondary" data-i18n="createAssignment">Create Assignment</a>
                 </div>
             </div>
 
             <div class="dashboard-content">
-                <div class="main-content">
-                    <div class="card">
-                        <h2><i class="fas fa-video"></i> <span data-i18n="yourUpcomingSessions">Your Upcoming Sessions</span></h2>
-                        <div id="upcomingSessions" class="sessions-list">
-                            <!-- FR05: Tutoring sessions -->
+                <div>
+                    <section>
+                        <div class="section-head">
+                            <h2 data-i18n="waitingForYou">Waiting for you</h2>
+                            <a href="grading-queue.html" data-i18n="gradeSubmissions">Grade Submissions</a>
                         </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2><i class="fas fa-clipboard-check"></i> <span data-i18n="assignmentsToGrade">Assignments to Grade</span></h2>
-                        <div id="pendingGrading" class="grading-list">
-                            <!-- FR12: Grading queue -->
+                        <div class="rows" id="pendingGrading"></div>
+                    </section>
+
+                    <section>
+                        <div class="section-head">
+                            <h2 data-i18n="myCourses">My courses</h2>
+                            <a href="teacher-courses.html" data-i18n="allCourses">All courses</a>
                         </div>
-                    </div>
+                        <div class="books" id="books"></div>
+                    </section>
                 </div>
-                
-                <div class="sidebar">
-                    <div class="card">
-                        <h2 data-i18n="quickActions">Quick Actions</h2>
-                        <div class="quick-actions">
-                            <a href="teacher-schedule-meeting.html" class="quick-action">
-                                <i class="fas fa-calendar-plus"></i>
-                                <span data-i18n="scheduleMeeting">Schedule Meeting</span>
-                            </a>
-                            <a href="course-builder.html" class="quick-action">
-                                <i class="fas fa-plus-circle"></i>
-                                <span data-i18n="createCourse">Create Course</span>
-                            </a>
-                            <a href="assignment-builder.html" class="quick-action">
-                                <i class="fas fa-file-alt"></i>
-                                <span data-i18n="createAssignment">Create Assignment</span>
-                            </a>
-                            <a href="teacher-upload.html" class="quick-action">
-                                <i class="fas fa-upload"></i>
-                                <span data-i18n="uploadResources">Upload Resources</span>
-                            </a>
-                            <a href="create-quiz.html" class="quick-action">
-                                <i class="fas fa-clipboard-list"></i>
-                                <span data-i18n="createQuiz">Create Quiz</span>
-                            </a>
-                            <a href="grading-queue.html" class="quick-action">
-                                <i class="fas fa-check-circle"></i>
-                                <span data-i18n="gradeSubmissions">Grade Submissions</span>
-                            </a>
-                            <a href="student-roster.html" class="quick-action">
-                                <i class="fas fa-users"></i>
-                                <span data-i18n="viewStudents">View Students</span>
-                            </a>
-                            <a href="teacher-analytics.html" class="quick-action">
-                                <i class="fas fa-chart-bar"></i>
-                                <span data-i18n="viewAnalytics">View Analytics</span>
-                            </a>
+
+                <div>
+                    <section>
+                        <div class="section-head">
+                            <h2 data-i18n="upcomingSessions">Upcoming Sessions</h2>
+                            <a href="teacher-schedule-meeting.html" data-i18n="meetings">Meetings</a>
                         </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2><i class="fas fa-clipboard-list"></i> <span data-i18n="yourContent">Your Content</span></h2>
-                        <div id="myContent" class="info-list">
-                            <!-- Dynamically loaded -->
-                        </div>
-                    </div>
+                        <div class="rows" id="upcomingSessions"></div>
+                    </section>
+
+                    <section class="card">
+                        <h2 data-i18n="myClass">My class</h2>
+                        <dl class="figures">
+                            <div><dt data-i18n="totalStudents">Total Students</dt><dd id="totalStudents"></dd></div>
+                            <div><dt data-i18n="activeStudents">Active Students</dt><dd id="activeStudents"></dd></div>
+                            <div><dt data-i18n="classAverage">Class Average</dt><dd id="avgClassScore"></dd></div>
+                        </dl>
+                    </section>
+
+                    <section class="card">
+                        <h2 data-i18n="yourContent">Your Content</h2>
+                        <dl class="figures" id="myContent"></dl>
+                    </section>
                 </div>
             </div>
         </div>
@@ -145,53 +110,57 @@
     <script src="js/core/i18n.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        Store.live(() => {
+        function render() {
             const user = Store.user();
             const students = Store.list('users').filter(u => u.role === 'student');
             const mine = key => Store.list(key).filter(item => item.teacherId === user.id);
             const courses = mine('courses');
             const attempts = marked(Store.list('quizAttempts'));
             const sessions = mine('scheduledMeetings').filter(m => m.status !== 'cancelled' && isUpcoming(m)).sort(byTime);
-            const pending = Store.list('submissions').filter(s => s.status !== 'graded');
             const monthAgo = Date.now() - 30 * 86400000;
 
             document.getElementById('teacherName').textContent = user.name || translateRole('teacher');
             document.getElementById('totalStudents').textContent = students.length;
             document.getElementById('activeStudents').textContent =
                 students.filter(s => new Date(s.lastActive || s.createdAt) > monthAgo).length;
-            document.getElementById('avgClassScore').textContent = attempts.length ? average(attempts.map(a => a.score)) + '%' : 'N/A';
-            document.getElementById('totalCourses').textContent = courses.length;
+            document.getElementById('avgClassScore').textContent = attempts.length ? average(attempts.map(a => a.score)) + '%' : '-';
 
-            document.getElementById('upcomingSessions').innerHTML = sessions.map(s => `
-                <div class="session-card" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 10px;">
-                    <div style="display: flex; justify-content: space-between; align-items: start; gap: 10px;">
-                        <div>
-                            <h3 style="margin: 0 0 5px 0;">${esc(s.title || s.type + ' session')}</h3>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-user"></i> ${esc(s.students.map(x => x.name).join(', '))}</p>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-clock"></i> ${formatDateTime(s.datetime)}</p>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-users"></i> ${esc(s.type)}</p>
-                        </div>
-                        ${s.status === 'requested' ? '<a href="teacher-schedule-meeting.html" class="btn btn-primary">Confirm</a>' : joinButton(s)}
-                    </div>
+            const names = session => esc(session.students.map(x => x.name).join(', '));
+            const waiting = [
+                ...sessions.filter(s => s.status === 'requested').map(s => ({
+                    icon: 'fa-video', title: s.title || s.subject, text: `${names(s)}, ${formatShort(s.datetime)}`,
+                    href: 'teacher-schedule-meeting.html', button: 'confirm'
+                })),
+                ...Store.list('submissions').filter(s => s.status !== 'graded').map(s => ({
+                    icon: 'fa-tasks', title: s.assignmentTitle, text: esc(s.studentName), href: 'grading-queue.html', button: 'grade'
+                }))
+            ];
+            document.getElementById('pendingGrading').innerHTML = waiting.slice(0, 6).map(item => `
+                <div class="row">
+                    <i class="fas ${item.icon}"></i>
+                    <div><strong>${esc(item.title)}</strong><p>${item.text}</p></div>
+                    <a href="${item.href}" class="btn btn-primary btn-sm">${item.button === 'grade' ? t('gradeButton') : t('confirm')}</a>
                 </div>
-            `).join('') || `<p>${t('noUpcomingSessions')} <a href="teacher-schedule-meeting.html">${t('scheduleMeeting')}</a></p>`;
+            `).join('') || `<p class="empty">${t('nothingWaiting')}</p>`;
 
-            document.getElementById('pendingGrading').innerHTML = pending.slice(0, 5).map(s => `
-                <div class="grading-item" style="display: flex; justify-content: space-between; align-items: center; padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; margin-bottom: 10px;">
-                    <span>${esc(s.studentName)} - ${esc(s.assignmentTitle)}</span>
-                    <a href="grading-queue.html" class="btn btn-primary btn-sm">Grade</a>
+            document.getElementById('books').innerHTML = courses.slice(-8).reverse().map(c =>
+                subjectBook(c.subject, 'teacher-courses.html', c.title, esc(c.subject), statusLabel(c.status))
+            ).join('') || `<p>${t('noCoursesYet')}</p>`;
+
+            document.getElementById('upcomingSessions').innerHTML = sessions.filter(s => s.status !== 'requested').slice(0, 4).map(s => `
+                <div class="row">
+                    <div><strong>${esc(s.title || s.subject)}</strong><p>${names(s)}</p><p>${formatShort(s.datetime)}</p></div>
+                    ${joinButton(s)}
                 </div>
-            `).join('') || `<p>${t('noPendingSubmissions')}</p>`;
+            `).join('') || `<p class="empty">${t('noUpcomingSessions')}</p>`;
 
-            const line = (count, key, label) => `<div class="info-item"><strong>${count}</strong> <span data-i18n="${key}">${label}</span></div>`;
-            document.getElementById('myContent').innerHTML =
-                line(courses.length, 'courses', 'Courses') +
-                line(mine('quizzes').length, 'quizzes', 'Quizzes') +
-                line(mine('assignments').length, 'assignments', 'Assignments') +
-                line(mine('resources').length, 'resources', 'Resources') +
-                line(sessions.length, 'upcomingSessions', 'Upcoming Sessions');
+            document.getElementById('myContent').innerHTML = ['courses', 'quizzes', 'assignments', 'resources'].map(key =>
+                `<div><dt>${t(key)}</dt><dd>${mine(key).length}</dd></div>`).join('');
             translatePage();
-        });
+        }
+
+        Store.live(render);
+        addEventListener('ssplp:language', render);
     </script>
 </body>
 </html>

@@ -5,8 +5,8 @@
 }
 
 body {
-    font-family: 'Poppins', sans-serif;
-    background: #f9f8ff;
+    font-family: 'Readex Pro', 'Segoe UI', Tahoma, sans-serif;
+    background: #f4f7f5;
     color: #333;
 }
 
@@ -14,7 +14,7 @@ body {
 .navbar {
     position: sticky;
     top: 0;
-    background: #ffffff;
+    background: #0b3d31;
     box-shadow: 0 2px 5px rgba(0,0,0,0.1);
     z-index: 1000;
 }
@@ -34,7 +34,7 @@ body {
     gap: 8px;
     font-size: 1.5rem;
     font-weight: bold;
-    color: #6d28d9;
+    color: white;
 }
 
 .nav-brand .logo {
@@ -49,7 +49,7 @@ body {
 }
 
 .nav-links a {
-    color: #333;
+    color: #cfe0da;
     text-decoration: none;
     font-weight: 500;
     transition: color 0.3s;
@@ -58,11 +58,11 @@ body {
 }
 
 .nav-links a:hover {
-    color: #6d28d9;
+    color: white;
 }
 
 .btn-signin {
-    background: #6d28d9;
+    background: #0e5a47;
     color: white;
     padding: 0.6rem 1.5rem;
     border-radius: 25px;
@@ -71,12 +71,12 @@ body {
 }
 
 .btn-signin:hover {
-    background: #5b21b6;
+    background: #0b3d31;
 }
 
 /* Hero Section */
 .hero {
-    background: linear-gradient(135deg, #ede9fe, #dbeafe);
+    background: #e4f0ec;
     padding: 5rem 2rem;
     margin-top: 20px;
 }
@@ -92,13 +92,13 @@ body {
 
 .hero-text h1 {
     font-size: 2.4rem;
-    color: #2e1065;
+    color: #0b3d31;
     font-weight: bold;
     margin-bottom: 1rem;
 }
 
 .hero-text .highlight {
-    color: #6d28d9;
+    color: #0e5a47;
 }
 
 .hero-text p {
@@ -114,7 +114,7 @@ body {
 }
 
 .btn-primary {
-    background: #6d28d9;
+    background: #0e5a47;
     color: white;
     padding: 0.8rem 1.8rem;
     border-radius: 25px;
@@ -123,12 +123,12 @@ body {
 }
 
 .btn-primary:hover {
-    background: #5b21b6;
+    background: #0b3d31;
 }
 
 .btn-outline {
-    border: 2px solid #6d28d9;
-    color: #6d28d9;
+    border: 2px solid #0e5a47;
+    color: #0e5a47;
     padding: 0.8rem 1.8rem;
     border-radius: 25px;
     text-decoration: none;
@@ -137,7 +137,7 @@ body {
 }
 
 .btn-outline:hover {
-    background: #f5f3ff;
+    background: #e4f0ec;
 }
 
 .hero-image {
@@ -162,7 +162,7 @@ body {
 
 .features h2, .about h2, .testimonials h2 {
     font-size: 2rem;
-    color: #2e1065;
+    color: #0b3d31;
     font-weight: bold;
     margin-bottom: 3rem;
 }
@@ -174,14 +174,14 @@ body {
 }
 
 .feature-card {
-    background: #f3f0ff;
+    background: #f4f7f5;
     padding: 2rem;
     border-radius: 15px;
     box-shadow: 0 3px 6px rgba(0,0,0,0.1);
 }
 
 .feature-card h3 {
-    color: #6d28d9;
+    color: #0e5a47;
     font-weight: bold;
     margin-bottom: 1rem;
 }
@@ -193,7 +193,7 @@ body {
 /* About Section */
 .about {
     padding: 4rem 2rem;
-    background: #e0f2fe;
+    background: #e4f0ec;
     text-align: center;
 }
 
@@ -211,7 +211,7 @@ body {
 }
 
 .about-card h3 {
-    color: #6d28d9;
+    color: #0e5a47;
     font-weight: bold;
     margin-bottom: 1rem;
 }
@@ -223,7 +223,7 @@ body {
 /* Testimonials Section */
 .testimonials {
     padding: 4rem 2rem;
-    background: #f9f8ff;
+    background: #f4f7f5;
     text-align: center;
 }
 
@@ -236,7 +236,7 @@ body {
 }
 
 .testimonial-card {
-    background: #f3f0ff;
+    background: #f4f7f5;
     padding: 2rem;
     border-radius: 15px;
     box-shadow: 0 3px 6px rgba(0,0,0,0.1);
@@ -250,13 +250,13 @@ body {
 
 .testimonial-card .author {
     font-weight: bold;
-    color: #6d28d9;
+    color: #0e5a47;
     font-style: normal;
 }
 
 /* Call to Action */
 .cta {
-    background: linear-gradient(135deg, #6d28d9, #4f46e5);
+    background: #0e5a47;
     padding: 4rem 2rem;
     text-align: center;
     color: white;
@@ -281,7 +281,7 @@ body {
 
 .btn-cta-primary {
     background: white;
-    color: #6d28d9;
+    color: #0e5a47;
     padding: 0.8rem 1.8rem;
     border-radius: 25px;
     text-decoration: none;
@@ -289,7 +289,7 @@ body {
 }
 
 .btn-cta-primary:hover {
-    background: #f3f0ff;
+    background: #f4f7f5;
 }
 
 .btn-cta-outline {
@@ -303,12 +303,12 @@ body {
 }
 
 .btn-cta-outline:hover {
-    background: #7c3aed;
+    background: #0e5a47;
 }
 
 /* Footer */
 footer {
-    background: #1e1b4b;
+    background: #0b3d31;
     color: #ccc;
     padding: 3rem 2rem 1rem;
 }
@@ -357,7 +357,7 @@ footer {
 
 .footer-column i {
     margin-right: 0.5rem;
-    color: #6d28d9;
+    color: #0e5a47;
 }
 
 .footer-bottom {

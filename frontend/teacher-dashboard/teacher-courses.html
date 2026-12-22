@@ -4,11 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Courses - Teacher Dashboard</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -18,19 +18,22 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="teacher-courses.html" class="nav-link active" data-i18n="courses">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
+                <a href="teacher-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="teacher-courses.html" class="nav-link active" aria-current="page"><i class="fas fa-book"></i> <span data-i18n="courses">Courses</span></a>
+                <a href="teacher-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="grading-queue.html" class="nav-link"><i class="fas fa-check-circle"></i> <span data-i18n="grading">Grading</span></a>
+                <a href="teacher-upload.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="teacher-schedule-meeting.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="meetings">Meetings</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="teacher-students.html" class="nav-link"><i class="fas fa-users"></i> <span data-i18n="students">Students</span></a>
+                <a href="teacher-analytics.html" class="nav-link"><i class="fas fa-chart-bar"></i> <span data-i18n="analytics">Analytics</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -42,7 +45,7 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
             <h1>My Courses</h1>
             <p>Manage your courses here</p>
@@ -69,10 +72,10 @@
     <script>
         const row = (key, item, note) => `
             <div class="activity-item" style="flex-wrap: wrap;">
-                <i class="fas ${subjectIcon(item.subject)}" style="color: #6d28d9;"></i>
+                <i class="fas ${subjectIcon(item.subject)}" style="color: var(--nile);"></i>
                 <div style="flex: 1; min-width: 200px;">
                     <strong>${esc(item.title)}</strong>
-                    <p style="color: #6b7280; margin: 5px 0 0 0;">${esc(item.subject)} • ${note} ${statusLabel(item.status)}</p>
+                    <p style="color: var(--muted); margin: 5px 0 0 0;">${esc(item.subject)} • ${note} ${statusLabel(item.status)}</p>
                 </div>
                 <button class="btn btn-primary btn-sm" onclick="view('${key}', '${item.id}')">View</button>
                 <button class="btn btn-secondary btn-sm" onclick="removeItem('${key}', '${item.id}')">Delete</button>
@@ -92,12 +95,12 @@
             openDialog(item.title, key === 'courses'
                 ? `<p>${esc(item.description)}</p>` + (item.modules || []).map((m, i) => `
                     <h3 style="margin-top: 15px;">Module ${i + 1}: ${esc(m.title)}</h3>
-                    <p style="color: #6b7280;">${esc(m.description)}</p>
+                    <p style="color: var(--muted);">${esc(m.description)}</p>
                     <p style="white-space: pre-wrap;">${esc(m.content)}</p>`).join('')
                 : item.questions.map((q, i) => `
                     <p style="margin-top: 15px;"><strong>${i + 1}. ${esc(q.question)}</strong></p>
                     ${Object.entries(q.options).map(([k, text]) => `
-                        <p style="margin: 4px 0 0 15px; ${k === String(q.correctAnswer) ? 'color: #059669; font-weight: 600;' : ''}">${esc(k)}. ${esc(text)}</p>`).join('')}`).join(''));
+                        <p style="margin: 4px 0 0; padding-inline-start: 15px; ${k === String(q.correctAnswer) ? 'color: var(--green); font-weight: 600;' : ''}">${esc(k)}. ${esc(text)}</p>`).join('')}`).join(''));
         }
 
         async function removeItem(key, id) {

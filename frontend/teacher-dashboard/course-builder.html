@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Course Builder - SSPLP</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/teacher-features.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -19,19 +18,22 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="teacher-courses.html" class="nav-link active" data-i18n="courses">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
+                <a href="teacher-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="teacher-courses.html" class="nav-link active"><i class="fas fa-book"></i> <span data-i18n="courses">Courses</span></a>
+                <a href="teacher-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="grading-queue.html" class="nav-link"><i class="fas fa-check-circle"></i> <span data-i18n="grading">Grading</span></a>
+                <a href="teacher-upload.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="teacher-schedule-meeting.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="meetings">Meetings</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="teacher-students.html" class="nav-link"><i class="fas fa-users"></i> <span data-i18n="students">Students</span></a>
+                <a href="teacher-analytics.html" class="nav-link"><i class="fas fa-chart-bar"></i> <span data-i18n="analytics">Analytics</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -43,7 +45,7 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
             <h1><i class="fas fa-plus-circle"></i> Create Course</h1>
             

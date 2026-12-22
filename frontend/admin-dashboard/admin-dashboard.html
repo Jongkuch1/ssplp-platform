@@ -4,12 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Learn South Sudan</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="css/admin-features.css">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -19,18 +18,21 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="admin-dashboard.html" class="nav-link active" data-i18n="home">Home</a>
-                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
-                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
-                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
+                <a href="admin-dashboard.html" class="nav-link active" aria-current="page"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="user-management.html" class="nav-link"><i class="fas fa-users"></i> <span data-i18n="users">Users</span></a>
+                <a href="admin-content.html" class="nav-link"><i class="fas fa-check-circle"></i> <span data-i18n="contentApproval">Content approval</span></a>
+                <a href="content-management.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="learningFiles">Learning files</span></a>
+                <a href="admin-assign-subjects.html" class="nav-link"><i class="fas fa-chalkboard-teacher"></i> <span data-i18n="assignSubjects">Assign subjects</span></a>
+                <a href="admin-reports.html" class="nav-link"><i class="fas fa-file-alt"></i> <span data-i18n="reports">Reports</span></a>
+                <a href="security-audit.html" class="nav-link"><i class="fas fa-shield-alt"></i> <span data-i18n="securityAudit">Security audit</span></a>
+                <a href="system-settings.html" class="nav-link"><i class="fas fa-cog"></i> <span data-i18n="systemSettings">System settings</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -42,108 +44,47 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
-            <div class="welcome-section">
-                <h1><span data-i18n="welcomeAdmin">Welcome</span>, <span id="adminName">Admin</span>!</h1>
-                <p data-i18n="managePlatformDesc">Manage users, approve content, and keep the platform running smoothly</p>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <i class="fas fa-users"></i>
-                    <h3 id="totalUsers">-</h3>
-                    <p data-i18n="totalUsers">Total Users</p>
+            <div class="page-head">
+                <div>
+                    <h1><span data-i18n="hello">Hello</span>, <span id="adminName"></span></h1>
+                    <p data-i18n="managePlatformDesc">Manage users, approve content, and keep the platform running smoothly</p>
                 </div>
-                <div class="stat-card">
-                    <i class="fas fa-user-check"></i>
-                    <h3 id="activeUsers">-</h3>
-                    <p data-i18n="activeUsers">Active Users</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-server"></i>
-                    <h3 id="systemUptime">-</h3>
-                    <p data-i18n="systemUptime">System Uptime</p>
-                </div>
-                <div class="stat-card">
-                    <i class="fas fa-clock"></i>
-                    <h3 id="pendingApprovals">-</h3>
-                    <p data-i18n="pendingApprovals">Pending Approvals</p>
+                <div class="actions">
+                    <a href="user-management.html" class="btn btn-primary"><i class="fas fa-plus"></i> <span data-i18n="newUser">Add a user</span></a>
                 </div>
             </div>
 
             <div class="dashboard-content">
-                <div class="main-content">
-                    <div class="card">
-                        <h2><i class="fas fa-shield-alt"></i> <span data-i18n="recentSecurityAlerts">Recent Security Alerts</span></h2>
-                        <div id="securityAlerts">
-                            <!-- FR14: Security monitoring -->
+                <div>
+                    <section>
+                        <div class="section-head">
+                            <h2><span data-i18n="waitingApproval">Waiting for approval</span> <span class="badge" id="pendingApprovals"></span></h2>
+                            <a href="admin-content.html" data-i18n="contentApproval">Content Approval</a>
                         </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2><i class="fas fa-chart-line"></i> <span data-i18n="systemPerformance">System Performance</span></h2>
-                        <div id="performanceMetrics" class="settings-info">
-                            <!-- NFR01, NFR04, NFR06: Performance monitoring -->
+                        <div class="rows" id="pendingList"></div>
+                    </section>
+
+                    <section>
+                        <div class="section-head">
+                            <h2 data-i18n="recentSecurityAlerts">Recent Security Alerts</h2>
+                            <a href="security-audit.html" data-i18n="securityAudit">Security Audit</a>
                         </div>
-                    </div>
+                        <div id="securityAlerts"></div>
+                    </section>
                 </div>
-                
-                <div class="sidebar">
-                    <div class="card">
-                        <h2><span data-i18n="adminActions">Admin Actions</span></h2>
-                        <div class="quick-actions">
-                            <a href="user-management.html" class="quick-action">
-                                <i class="fas fa-users-cog"></i>
-                                <span data-i18n="manageUsers">Manage Users</span>
-                            </a>
-                            <a href="admin-assign-subjects.html" class="quick-action">
-                                <i class="fas fa-chalkboard-teacher"></i>
-                                <span data-i18n="assignSubjects">Assign Subjects</span>
-                            </a>
-                            <a href="content-approval.html" class="quick-action">
-                                <i class="fas fa-check-circle"></i>
-                                <span data-i18n="approveContent">Approve Content</span>
-                            </a>
-                            <a href="admin-reports.html" class="quick-action">
-                                <i class="fas fa-file-alt"></i>
-                                <span data-i18n="generateReports">Generate Reports</span>
-                            </a>
-                            <a href="content-management.html" class="quick-action">
-                                <i class="fas fa-folder-open"></i>
-                                <span>Learning Files</span>
-                            </a>
-                            <a href="system-settings.html" class="quick-action">
-                                <i class="fas fa-cog"></i>
-                                <span data-i18n="systemSettings">System Settings</span>
-                            </a>
-                            <a href="security-audit.html" class="quick-action">
-                                <i class="fas fa-shield-alt"></i>
-                                <span data-i18n="securityAudit">Security Audit</span>
-                            </a>
-                        </div>
-                    </div>
-                    
-                    <div class="card">
-                        <h2><span data-i18n="systemInfo">System Info</span></h2>
-                        <div id="systemInfo" class="info-list">
-                            <div class="info-item">
-                                <strong><span data-i18n="version">Version</span>:</strong> 1.0.0
-                            </div>
-                            <div class="info-item">
-                                <strong><span data-i18n="status">Status</span>:</strong> <span data-i18n="running">Running</span>
-                            </div>
-                            <div class="info-item">
-                                <strong><span data-i18n="builtWith">Built with</span>:</strong> HTML, CSS, JavaScript, Node.js
-                            </div>
-                            <div class="info-item">
-                                <strong><span data-i18n="storage">Storage</span>:</strong> MongoDB
-                            </div>
-                            <div class="info-item">
-                                <strong><span data-i18n="offline">Offline</span>:</strong> <span data-i18n="yes">Yes</span>
-                            </div>
-                        </div>
-                    </div>
+
+                <div>
+                    <section class="card">
+                        <h2 data-i18n="people">People</h2>
+                        <dl class="figures" id="people"></dl>
+                    </section>
+
+                    <section class="card">
+                        <h2 data-i18n="systemPerformance">System Performance</h2>
+                        <dl class="figures" id="performanceMetrics"></dl>
+                    </section>
                 </div>
             </div>
         </div>
@@ -167,34 +108,46 @@
             }
         };
 
-        Store.live(() => {
+        const KEY_ICONS = { courses: 'fa-book', quizzes: 'fa-clipboard-list', assignments: 'fa-tasks', resources: 'fa-file' };
+
+        function render() {
             const users = Store.list('users');
             const metrics = readJSON('metrics', {});
             const labels = LABELS[getCurrentLanguage()] || LABELS.en;
             const monthAgo = Date.now() - 30 * 86400000;
-            const seconds = metrics.uptimeSeconds || 0;
-            const uptime = seconds < 3600 ? `${Math.floor(seconds / 60)} min`
-                : seconds < 86400 ? `${Math.floor(seconds / 3600)} h` : `${Math.floor(seconds / 86400)} d`;
+            const pending = pendingContent();
+            const row = (label, value) => `<div><dt>${label}</dt><dd>${value}</dd></div>`;
+            const having = role => users.filter(u => u.role === role).length;
 
             document.getElementById('adminName').textContent = Store.user().name || translateRole('admin');
-            document.getElementById('totalUsers').textContent = users.length;
-            document.getElementById('activeUsers').textContent = users.filter(u => new Date(u.lastActive || u.createdAt) > monthAgo).length;
-            document.getElementById('systemUptime').textContent = uptime;
-            document.getElementById('pendingApprovals').textContent = pendingContent().length;
+            document.getElementById('pendingApprovals').textContent = pending.length;
+            document.getElementById('pendingList').innerHTML = pending.slice(0, 6).map(item => `
+                <div class="row">
+                    <i class="fas ${KEY_ICONS[item.key]}"></i>
+                    <div><strong>${esc(item.title)}</strong><p>${esc(item.subject)}, ${nameOf(item.teacherId, 'Teacher')}</p></div>
+                    <a href="${item.key === 'resources' ? 'content-approval' : 'admin-content'}.html" class="btn btn-primary btn-sm">${t('review')}</a>
+                </div>
+            `).join('') || `<p class="empty">${t('nothingToApprove')}</p>`;
 
-            const row = (label, value) => `<div class="info-item"><strong>${label}:</strong> ${value}</div>`;
+            document.getElementById('securityAlerts').innerHTML = securityAlerts().map(alert => `
+                <div class="alert alert-high"><i class="fas fa-exclamation-triangle"></i> ${esc(alert.user)}: ${alert.count} ${labels.failedLogins}</div>
+            `).join('') || `<div class="rows"><p class="empty">${labels.noSecurityAlerts}</p></div>`;
+
+            document.getElementById('people').innerHTML =
+                row(t('students'), having('student')) + row(t('teachers'), having('teacher')) + row(t('admins'), having('admin')) +
+                row(t('activeUsers'), users.filter(u => new Date(u.lastActive || u.createdAt) > monthAgo).length);
+
             document.getElementById('performanceMetrics').innerHTML =
                 row(labels.requestsPerHour, metrics.requestsPerHour ?? 0) +
                 row(labels.avgResponseTime, `${(metrics.avgResponseTime ?? 0).toFixed(1)} ms`) +
                 row(labels.errorRate, `${(metrics.errorRate ?? 0).toFixed(1)}%`) +
                 row(labels.concurrentUsers, metrics.concurrentUsers ?? 0) +
-                row(labels.uptime, formatDateTime(Date.now() - seconds * 1000));
-
-            document.getElementById('securityAlerts').innerHTML = securityAlerts().map(alert => `
-                <div class="alert alert-high"><i class="fas fa-exclamation-triangle"></i> ${esc(alert.user)}: ${alert.count} ${labels.failedLogins}</div>
-            `).join('') || `<p>${labels.noSecurityAlerts}</p>`;
+                row(labels.uptime, formatShort(Date.now() - (metrics.uptimeSeconds || 0) * 1000));
             translatePage();
-        });
+        }
+
+        Store.live(render);
+        addEventListener('ssplp:language', render);
     </script>
 </body>
 </html>

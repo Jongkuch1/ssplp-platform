@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Learning Resources - SSPLP</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -19,21 +19,23 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
-                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
-                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="student-resources.html" class="nav-link active" data-i18n="resources">Resources</a>
-                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
+                <a href="student-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="subjects.html" class="nav-link"><i class="fas fa-book"></i> <span data-i18n="subjects">Subjects</span></a>
+                <a href="student-quizzes.html" class="nav-link"><i class="fas fa-clipboard-list"></i> <span data-i18n="quizzes">Quizzes</span></a>
+                <a href="student-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="student-resources.html" class="nav-link active" aria-current="page"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="tutoring.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="tutoring">Tutoring</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="progress.html" class="nav-link"><i class="fas fa-chart-line"></i> <span data-i18n="progress">Progress</span></a>
+                <a href="student-reports.html" class="nav-link"><i class="fas fa-file-alt"></i> <span data-i18n="reports">Reports</span></a>
+                <a href="download-manager.html" class="nav-link"><i class="fas fa-download"></i> <span data-i18n="downloads">Downloads</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -45,13 +47,13 @@
         </div>
     </nav>
 
-    <section style="padding: 40px 0;">
+    <section class="page">
         <div class="container">
             <h1><i class="fas fa-book-open"></i> Learning Resources</h1>
             <p>Study materials organized by subject</p>
 
             <div style="margin: 20px 0;">
-                <select id="subjectFilter" style="padding: 10px; border: 2px solid #e5e7eb; border-radius: 8px; font-size: 1rem;">
+                <select id="subjectFilter" style="padding: 10px; border: 2px solid var(--line); border-radius: 8px; font-size: 1rem;">
                     <option value="">All Subjects</option>
                 </select>
             </div>
@@ -79,11 +81,11 @@
                     <h2><i class="fas ${subjectIcon(subject)}"></i> ${esc(subject)}</h2>
                     <div style="display: grid; gap: 10px; margin-top: 15px;">
                         ${resources.filter(r => r.subject === subject).map(r => `
-                            <div style="padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
+                            <div style="padding: 15px; border: 1px solid var(--line); border-radius: 8px; display: flex; justify-content: space-between; align-items: center; gap: 10px;">
                                 <div>
                                     <h4 style="margin: 0 0 5px 0;">${esc(r.title)}</h4>
                                     ${r.description ? `<p style="margin: 0 0 5px 0;">${esc(r.description)}</p>` : ''}
-                                    <p style="color: #6b7280; margin: 0; font-size: 0.9rem;">
+                                    <p style="color: var(--muted); margin: 0; font-size: 0.9rem;">
                                         <i class="fas fa-file"></i> ${esc(r.type)} • <i class="fas fa-download"></i> ${r.downloads || 0} downloads
                                     </p>
                                 </div>
@@ -92,7 +94,7 @@
                         `).join('')}
                     </div>
                 </div>
-            `).join('') || '<div class="card"><p style="text-align: center; color: #6b7280;">No resources available</p></div>';
+            `).join('') || '<div class="card"><p style="text-align: center; color: var(--muted);">No resources available</p></div>';
         }
 
         async function openLesson(resourceId) {

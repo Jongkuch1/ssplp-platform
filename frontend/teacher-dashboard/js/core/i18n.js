@@ -1,6 +1,41 @@
 // Multi-language support (FR08)
 const translations = {
     en: {
+        // Dashboards
+        gradeButton: 'Grade',
+        confirm: 'Confirm',
+        teachers: 'Teachers',
+        admins: 'Administrators',
+        downloads: 'Downloads',
+        grading: 'Grading',
+        meetings: 'Meetings',
+        learningFiles: 'Learning files',
+        hello: 'Hello',
+        toDo: 'To do',
+        mySubjects: 'My Subjects',
+        allSubjects: 'All subjects',
+        myProgress: 'My progress',
+        savedOffline: 'Saved for offline',
+        nothingToDo: 'You are up to date. Pick a subject and read a lesson.',
+        done: 'Done',
+        quizAverage: 'Quiz average',
+        timeToday: 'Time today',
+        due: 'Due',
+        overdue: 'Overdue',
+        open: 'Open',
+        minutes: 'min',
+        waitingForYou: 'Waiting for you',
+        nothingWaiting: 'Nothing is waiting for you.',
+        myCourses: 'My courses',
+        allCourses: 'All courses',
+        noCoursesYet: 'You have not made a course yet.',
+        myClass: 'My class',
+        waitingApproval: 'Waiting for approval',
+        nothingToApprove: 'Nothing is waiting for approval.',
+        review: 'Review',
+        people: 'People',
+        newUser: 'Add a user',
+
         // Navigation
         home: 'Home',
         features: 'Features',
@@ -186,6 +221,40 @@ const translations = {
         allRightsReserved: 'All Rights Reserved'
     },
     ar: {
+        // Dashboards
+        gradeButton: 'صحّح',
+        confirm: 'تأكيد',
+        teachers: 'المعلمون',
+        admins: 'المديرون',
+        downloads: 'التنزيلات',
+        grading: 'التصحيح',
+        meetings: 'الاجتماعات',
+        learningFiles: 'ملفات التعلم',
+        hello: 'مرحبا',
+        toDo: 'المطلوب منك',
+        allSubjects: 'كل المواد',
+        myProgress: 'تقدمي',
+        savedOffline: 'محفوظ للاستخدام دون إنترنت',
+        nothingToDo: 'أنجزت كل شيء. اختر مادة واقرأ درسا.',
+        done: 'منجز',
+        quizAverage: 'متوسط الاختبارات',
+        timeToday: 'الوقت اليوم',
+        due: 'موعد التسليم',
+        overdue: 'متأخر',
+        open: 'افتح',
+        minutes: 'دقيقة',
+        waitingForYou: 'بانتظارك',
+        nothingWaiting: 'لا يوجد شيء بانتظارك.',
+        myCourses: 'دوراتي',
+        allCourses: 'كل الدورات',
+        noCoursesYet: 'لم تنشئ أي دورة بعد.',
+        myClass: 'صفي',
+        waitingApproval: 'بانتظار الموافقة',
+        nothingToApprove: 'لا يوجد محتوى بانتظار الموافقة.',
+        review: 'مراجعة',
+        people: 'الأشخاص',
+        newUser: 'إضافة مستخدم',
+
         // Navigation
         home: 'الرئيسية',
         features: 'المميزات',
@@ -381,7 +450,7 @@ function getCurrentLanguage() {
 function setLanguage(lang) {
     localStorage.setItem('language', lang);
     document.documentElement.lang = lang;
-    // Don't change dir to prevent layout shift
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     translatePage();
     
     // Update active button
@@ -391,6 +460,9 @@ function setLanguage(lang) {
             btn.classList.add('active');
         }
     });
+
+    // Pages that build their text in code draw it again.
+    dispatchEvent(new Event('ssplp:language'));
 }
 
 // Translate page
@@ -427,6 +499,7 @@ function t(key) {
 document.addEventListener('DOMContentLoaded', () => {
     const lang = getCurrentLanguage();
     document.documentElement.lang = lang;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
     translatePage();
     
     // Update language switcher if exists
@@ -447,4 +520,10 @@ document.addEventListener('DOMContentLoaded', () => {
             }
         });
     }
+});
+
+// The copyright year follows the calendar.
+document.addEventListener('DOMContentLoaded', () => {
+    const year = document.getElementById('year');
+    if (year) year.textContent = new Date().getFullYear();
 });

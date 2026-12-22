@@ -4,22 +4,22 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Students - SSPLP</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         .student-modal { position: fixed; top: 0; left: 0; right: 0; bottom: 0; background: rgba(0,0,0,0.5); display: none; align-items: center; justify-content: center; z-index: 10000; }
         .student-modal.active { display: flex; }
         .modal-content { background: white; border-radius: 15px; max-width: 700px; width: 90%; max-height: 90vh; overflow-y: auto; }
-        .modal-header { background: linear-gradient(135deg, #6d28d9, #5b21b6); color: white; padding: 30px; text-align: center; border-radius: 15px 15px 0 0; }
+        .modal-header { background: linear-gradient(135deg, var(--nile), var(--nile-dark)); color: white; padding: 30px; text-align: center; border-radius: 15px 15px 0 0; }
         .modal-body { padding: 30px; }
         .stat-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 15px; margin: 20px 0; }
-        .stat-box { background: #f3f0ff; padding: 15px; border-radius: 8px; text-align: center; }
-        .stat-box h4 { font-size: 24px; color: #6d28d9; margin: 0; }
-        .stat-box p { margin: 5px 0 0; color: #6b7280; font-size: 14px; }
+        .stat-box { background: var(--nile-tint); padding: 15px; border-radius: 8px; text-align: center; }
+        .stat-box h4 { font-size: 24px; color: var(--nile); margin: 0; }
+        .stat-box p { margin: 5px 0 0; color: var(--muted); font-size: 14px; }
     </style>
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -29,19 +29,22 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="teacher-students.html" class="nav-link active" data-i18n="students">Students</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
+                <a href="teacher-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="teacher-courses.html" class="nav-link"><i class="fas fa-book"></i> <span data-i18n="courses">Courses</span></a>
+                <a href="teacher-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="grading-queue.html" class="nav-link"><i class="fas fa-check-circle"></i> <span data-i18n="grading">Grading</span></a>
+                <a href="teacher-upload.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="teacher-schedule-meeting.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="meetings">Meetings</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="teacher-students.html" class="nav-link active" aria-current="page"><i class="fas fa-users"></i> <span data-i18n="students">Students</span></a>
+                <a href="teacher-analytics.html" class="nav-link"><i class="fas fa-chart-bar"></i> <span data-i18n="analytics">Analytics</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -53,7 +56,7 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
             <h1><i class="fas fa-users"></i> <span data-i18n="myStudents">My Students</span></h1>
             <p data-i18n="monitorStudentProgress">Monitor student progress and performance</p>
@@ -112,9 +115,9 @@
                 return `
                     <div class="activity-item" style="margin-bottom: 15px; padding: 20px; flex-wrap: wrap;">
                         ${avatar(student, 50)}
-                        <div style="flex: 1; min-width: 200px; margin-left: 15px;">
+                        <div style="flex: 1; min-width: 200px; margin-inline-start: 15px;">
                             <strong style="font-size: 16px;">${esc(student.name)}</strong>
-                            <p style="color: #6b7280; margin: 5px 0 0 0; font-size: 14px;">
+                            <p style="color: var(--muted); margin: 5px 0 0 0; font-size: 14px;">
                                 ${esc(student.email)} •
                                 <span data-i18n="grade">Grade</span> ${esc(student.grade || 'N/A')} •
                                 <span data-i18n="average">Average</span>: ${attempts.length ? average(attempts.map(a => a.score)) + '%' : 'No data'} •
@@ -126,7 +129,7 @@
                         </button>
                     </div>`;
             }).join('') || `
-                <div style="text-align: center; padding: 40px; color: #6b7280;">
+                <div style="text-align: center; padding: 40px; color: var(--muted);">
                     <i class="fas fa-users" style="font-size: 48px; margin-bottom: 20px; opacity: 0.5;"></i>
                     <p data-i18n="noStudentsYet">No students enrolled yet</p>
                     <p style="font-size: 14px; margin-top: 10px;">Students will appear here once they register on the platform</p>
@@ -150,7 +153,7 @@
                     .map(s => ({ time: s.submittedAt, text: `Submitted ${esc(s.assignmentTitle)}` }))
             ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 5);
             document.getElementById('modalActivity').innerHTML = activity.map(a =>
-                `<div class="info-item">${a.text} <small style="color: #6b7280;">${formatDate(a.time)}</small></div>`
+                `<div class="info-item">${a.text} <small style="color: var(--muted);">${formatDate(a.time)}</small></div>`
             ).join('') || '<p data-i18n="noActivityYet">No activity yet</p>';
 
             document.getElementById('studentModal').classList.add('active');

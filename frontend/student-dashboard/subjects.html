@@ -4,12 +4,12 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subjects - Student Dashboard</title>
+    <link rel="stylesheet" href="css/fonts.css">
     <link rel="stylesheet" href="css/style.css">
     <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="manifest" href="manifest.json">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
-<body>
+<body class="app">
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
@@ -19,21 +19,23 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
-                <a href="subjects.html" class="nav-link active" data-i18n="subjects">Subjects</a>
-                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
-                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
-                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
-                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
-                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
-                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
+                <a href="student-dashboard.html" class="nav-link"><i class="fas fa-house"></i> <span data-i18n="home">Home</span></a>
+                <a href="subjects.html" class="nav-link active" aria-current="page"><i class="fas fa-book"></i> <span data-i18n="subjects">Subjects</span></a>
+                <a href="student-quizzes.html" class="nav-link"><i class="fas fa-clipboard-list"></i> <span data-i18n="quizzes">Quizzes</span></a>
+                <a href="student-assignments.html" class="nav-link"><i class="fas fa-tasks"></i> <span data-i18n="assignments">Assignments</span></a>
+                <a href="student-resources.html" class="nav-link"><i class="fas fa-folder-open"></i> <span data-i18n="resources">Resources</span></a>
+                <a href="tutoring.html" class="nav-link"><i class="fas fa-video"></i> <span data-i18n="tutoring">Tutoring</span></a>
+                <a href="messaging.html" class="nav-link"><i class="fas fa-comments"></i> <span data-i18n="messages">Messages</span></a>
+                <a href="progress.html" class="nav-link"><i class="fas fa-chart-line"></i> <span data-i18n="progress">Progress</span></a>
+                <a href="student-reports.html" class="nav-link"><i class="fas fa-file-alt"></i> <span data-i18n="reports">Reports</span></a>
+                <a href="download-manager.html" class="nav-link"><i class="fas fa-download"></i> <span data-i18n="downloads">Downloads</span></a>
             </div>
             <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                <a href="profile.html" id="profileBtn">
                     <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
@@ -45,12 +47,12 @@
         </div>
     </nav>
 
-    <section class="dashboard">
+    <section class="page">
         <div class="container">
             <h1 data-i18n="mySubjects">My Subjects</h1>
             <p data-i18n="browseSubjects">Browse and study all subjects</p>
             
-            <div class="subjects-grid" id="subjectsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px;"></div>
+            <div class="books" id="subjectsGrid"></div>
         </div>
     </section>
 
@@ -69,20 +71,13 @@
             'Literature': 'Novels, Poetry, Drama', 'CRE': 'Christian Religious Education',
             'Citizenship': 'Rights, Government, Community'
         };
-        const COLOURS = ['#6d28d9', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6'];
 
         Store.live(() => {
             const courses = Store.list('courses');
-            document.getElementById('subjectsGrid').innerHTML = SUBJECTS.map((subject, i) => {
+            document.getElementById('subjectsGrid').innerHTML = SUBJECTS.map(subject => {
                 const count = courses.filter(c => c.subject === subject).length;
-                return `
-                    <div class="card" style="text-align: center; display: flex; flex-direction: column; align-items: center;">
-                        <i class="fas ${subjectIcon(subject)}" style="font-size: 48px; color: ${COLOURS[i % COLOURS.length]}; margin-bottom: 15px;"></i>
-                        <h3 style="margin: 10px 0;">${subject}</h3>
-                        <p style="margin: 10px 0; flex-grow: 1;">${TOPICS[subject]}</p>
-                        <small style="color: #6b7280;">${count} ${count === 1 ? 'course' : 'courses'}</small>
-                        <a href="subject-detail.html?subject=${encodeURIComponent(subject)}" class="btn btn-primary" style="margin-top: 10px;">View Lessons</a>
-                    </div>`;
+                return subjectBook(subject, `subject-detail.html?subject=${encodeURIComponent(subject)}`, subject,
+                    TOPICS[subject], countCourses(count));
             }).join('');
         });
     </script>
