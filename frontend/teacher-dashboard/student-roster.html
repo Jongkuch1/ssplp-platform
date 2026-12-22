@@ -1,0 +1,168 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Student Roster - SSPLP</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="css/teacher-features.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a href="teacher-dashboard.html">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
+                    <span>SSPLP</span>
+                </a>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link active" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
+            </div>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
+        </div>
+    </nav>
+
+    <section class="dashboard">
+        <div class="container">
+            <h1><i class="fas fa-users"></i> Student Roster</h1>
+            
+            <div class="card">
+                <div class="filter-bar">
+                    <input type="text" id="searchInput" placeholder="Search students..." class="search-input">
+                    <select id="gradeFilter" class="filter-select">
+                        <option value="">All Grades</option>
+                        <option value="9">Grade 9</option>
+                        <option value="10">Grade 10</option>
+                        <option value="11">Grade 11</option>
+                        <option value="12">Grade 12</option>
+                    </select>
+                    <select id="performanceFilter" class="filter-select">
+                        <option value="">All Performance</option>
+                        <option value="high">High (80%+)</option>
+                        <option value="medium">Medium (60-79%)</option>
+                        <option value="low">Low (<60%)</option>
+                    </select>
+                </div>
+
+                <table class="student-table">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Grade</th>
+                            <th>Avg Score</th>
+                            <th>Quizzes</th>
+                            <th>Assignments</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="studentsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </section>
+
+    <!-- Student Detail Modal -->
+    <div id="studentModal" class="modal" style="display: none;">
+        <div class="modal-overlay" onclick="closeStudentModal()"></div>
+        <div class="modal-content modal-large">
+            <h3 id="studentName">Student Details</h3>
+            <div id="studentDetails"></div>
+            <button class="btn btn-secondary" onclick="closeStudentModal()">Close</button>
+        </div>
+    </div>
+
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
+    <script>
+        function withResults(student) {
+            const attempts = marked(Store.list('quizAttempts')).filter(a => a.studentId === student.id);
+            const submissions = Store.list('submissions').filter(s => s.studentId === student.id);
+            return { ...student, attempts, submissions, score: attempts.length ? average(attempts.map(a => a.score)) : null };
+        }
+
+        const LEVELS = {
+            high: s => s.score !== null && s.score >= 80,
+            medium: s => s.score !== null && s.score >= 60 && s.score < 80,
+            low: s => s.score !== null && s.score < 60
+        };
+        const level = student => Object.keys(LEVELS).find(key => LEVELS[key](student)) || '';
+
+        function render() {
+            const search = document.getElementById('searchInput').value.trim().toLowerCase();
+            const grade = document.getElementById('gradeFilter').value;
+            const performance = document.getElementById('performanceFilter').value;
+
+            document.getElementById('studentsTable').innerHTML = Store.list('users')
+                .filter(u => u.role === 'student')
+                .filter(s => !search || `${s.name} ${s.email}`.toLowerCase().includes(search))
+                .filter(s => !grade || String(s.grade) === grade)
+                .map(withResults)
+                .filter(s => !performance || LEVELS[performance](s))
+                .map(s => `
+                    <tr>
+                        <td>${esc(s.name)}</td>
+                        <td>Grade ${esc(s.grade || 'N/A')}</td>
+                        <td>${s.score === null ? 'No data' : `<span class="score-badge score-${level(s)}">${s.score}%</span>`}</td>
+                        <td>${s.attempts.length}</td>
+                        <td>${s.submissions.length}</td>
+                        <td><button class="btn-icon" aria-label="View ${esc(s.name)}" onclick="viewStudent('${s.id}')"><i class="fas fa-eye"></i></button></td>
+                    </tr>
+                `).join('') || '<tr><td colspan="6">No students found</td></tr>';
+        }
+
+        function viewStudent(id) {
+            const student = withResults(Store.list('users').find(u => u.id === id));
+            document.getElementById('studentName').textContent = student.name;
+            document.getElementById('studentDetails').innerHTML = `
+                <div class="student-stats">
+                    <div class="stat-item"><strong>Average Score:</strong> ${student.score === null ? 'No data' : student.score + '%'}</div>
+                    <div class="stat-item"><strong>Quizzes Taken:</strong> ${student.attempts.length}</div>
+                    <div class="stat-item"><strong>Assignments:</strong> ${student.submissions.length}</div>
+                </div>
+                <h4>Recent Quiz Attempts</h4>
+                <div class="attempts-list">
+                    ${student.attempts.slice(-5).reverse().map(a => `
+                        <div class="attempt-item">
+                            <span>${esc(a.title || 'Quiz')}</span>
+                            <span class="score-badge">${a.score}%</span>
+                            <small>${formatDate(a.completedAt)}</small>
+                        </div>
+                    `).join('') || '<p>No quiz attempts</p>'}
+                </div>`;
+            document.getElementById('studentModal').style.display = 'flex';
+        }
+
+        function closeStudentModal() {
+            document.getElementById('studentModal').style.display = 'none';
+        }
+
+        document.getElementById('searchInput').addEventListener('input', render);
+        document.getElementById('gradeFilter').addEventListener('change', render);
+        document.getElementById('performanceFilter').addEventListener('change', render);
+        Store.live(render);
+    </script>
+</body>
+</html>

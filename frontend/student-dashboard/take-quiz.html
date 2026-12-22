@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Take Quiz - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -12,15 +14,34 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="student-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div style="display: flex; gap: 20px; align-items: center;">
-                <div id="timer" style="font-size: 1.2rem; font-weight: 600; color: #dc2626;">
-                    <i class="fas fa-clock"></i> <span id="timeLeft">00:00</span>
-                </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
+                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
+                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
+                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
             </div>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -30,6 +51,7 @@
                 <div id="quizHeader" style="margin-bottom: 30px;">
                     <h1 id="quizTitle">Quiz</h1>
                     <p id="quizInfo" style="color: #64748b;"></p>
+                    <p style="margin-top: 10px; font-weight: bold;">Time left: <span id="timeLeft"></span></p>
                 </div>
 
                 <div id="quizContent">
@@ -37,13 +59,13 @@
                 </div>
 
                 <div style="display: flex; justify-content: space-between; margin-top: 30px;">
-                    <button id="prevBtn" class="btn btn-secondary" onclick="previousQuestion()" style="display: none;">
+                    <button id="prevBtn" class="btn btn-secondary" onclick="previousQuestion()">
                         <i class="fas fa-arrow-left"></i> Previous
                     </button>
                     <button id="nextBtn" class="btn btn-primary" onclick="nextQuestion()">
                         Next <i class="fas fa-arrow-right"></i>
                     </button>
-                    <button id="submitBtn" class="btn btn-primary" onclick="submitQuiz()" style="display: none;">
+                    <button id="submitBtn" class="btn btn-primary" onclick="submitQuiz()">
                         <i class="fas fa-check"></i> Submit Quiz
                     </button>
                 </div>
@@ -51,142 +73,108 @@
         </div>
     </section>
 
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        let quiz, currentQuestion = 0, answers = {}, startTime, timerInterval;
+        let quiz, progress, timer, current = 0;
 
-        document.addEventListener('DOMContentLoaded', () => {
-            const user = JSON.parse(localStorage.getItem('currentUser'));
-            if (!user || user.role !== 'student') {
-                window.location.href = 'login.html';
+        Store.ready(() => {
+            const quizId = localStorage.getItem('currentQuizId');
+            quiz = Store.list('quizzes').find(q => q.id === quizId);
+            if (!quiz || Store.list('quizAttempts').some(a => a.quizId === quizId)) {
+                alert(quiz ? 'You have already taken this quiz.' : 'Quiz not found');
+                location.href = 'student-quizzes.html';
                 return;
             }
 
-            const quizId = parseInt(localStorage.getItem('currentQuizId'));
-            quiz = JSON.parse(localStorage.getItem('quizzes') || '[]').find(q => q.id === quizId);
-
-            if (!quiz) {
-                alert('Quiz not found');
-                window.location.href = 'student-quizzes.html';
-                return;
+            // Reloading the page continues the same quiz with the same clock.
+            progress = readJSON('quizProgress', null);
+            if (progress?.quizId !== quizId) {
+                progress = { quizId, startedAt: Date.now(), answers: {} };
+                localStorage.setItem('quizProgress', JSON.stringify(progress));
             }
 
             document.getElementById('quizTitle').textContent = quiz.title;
-            document.getElementById('quizInfo').textContent = `${quiz.subject} • ${quiz.questions.length} questions • ${quiz.timeLimit} minutes`;
-
-            startTime = Date.now();
-            startTimer(quiz.timeLimit * 60);
-            loadQuestion();
+            document.getElementById('quizInfo').textContent =
+                `${quiz.subject} • ${quiz.questions.length} questions • ${quiz.timeLimit} minutes`;
+            showQuestion();
+            timer = setInterval(tick, 1000);
+            tick();
         });
 
-        function startTimer(seconds) {
-            let timeLeft = seconds;
-            
-            function updateTimer() {
-                const minutes = Math.floor(timeLeft / 60);
-                const secs = timeLeft % 60;
-                document.getElementById('timeLeft').textContent = 
-                    `${minutes.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-                
-                if (timeLeft <= 0) {
-                    clearInterval(timerInterval);
-                    alert('Time is up!');
-                    submitQuiz();
-                }
-                timeLeft--;
+        function tick() {
+            const left = Math.max(0, Math.round((progress.startedAt + quiz.timeLimit * 60000 - Date.now()) / 1000));
+            const pad = n => String(n).padStart(2, '0');
+            document.getElementById('timeLeft').textContent = `${pad(Math.floor(left / 60))}:${pad(left % 60)}`;
+            if (!left) {
+                clearInterval(timer);
+                alert('Time is up! Your answers will be sent now.');
+                sendAnswers();
             }
-            
-            updateTimer();
-            timerInterval = setInterval(updateTimer, 1000);
         }
 
-        function loadQuestion() {
-            const q = quiz.questions[currentQuestion];
-            const content = document.getElementById('quizContent');
-            
-            content.innerHTML = `
+        function showQuestion() {
+            const question = quiz.questions[current];
+            const last = quiz.questions.length - 1;
+            document.getElementById('quizContent').innerHTML = `
                 <div style="margin-bottom: 20px;">
-                    <h3>Question ${currentQuestion + 1} of ${quiz.questions.length}</h3>
-                    <p style="font-size: 1.1rem; margin: 20px 0;">${q.question}</p>
+                    <h3>Question ${current + 1} of ${quiz.questions.length}</h3>
+                    <p style="font-size: 1.1rem; margin: 20px 0; white-space: pre-wrap;">${esc(question.question)}</p>
                 </div>
                 <div style="display: grid; gap: 15px;">
-                    ${Object.entries(q.options).map(([key, value]) => `
-                        <label style="display: flex; align-items: center; padding: 15px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
-                               onmouseover="this.style.borderColor='#6d28d9'" 
-                               onmouseout="this.style.borderColor='#e5e7eb'">
-                            <input type="radio" name="answer" value="${key}" 
-                                   ${answers[currentQuestion] === key ? 'checked' : ''}
-                                   onchange="saveAnswer('${key}')"
+                    ${Object.entries(question.options).map(([key, text]) => `
+                        <label style="display: flex; align-items: center; padding: 15px; border: 2px solid #e5e7eb; border-radius: 8px; cursor: pointer;">
+                            <input type="radio" name="answer" value="${esc(key)}" ${progress.answers[current] === key ? 'checked' : ''}
                                    style="margin-right: 10px; width: 20px; height: 20px;">
-                            <span style="font-size: 1rem;"><strong>${key}.</strong> ${value}</span>
+                            <span><strong>${esc(key)}.</strong> ${esc(text)}</span>
                         </label>
                     `).join('')}
-                </div>
-            `;
-
-            // Update navigation buttons
-            document.getElementById('prevBtn').style.display = currentQuestion > 0 ? 'block' : 'none';
-            document.getElementById('nextBtn').style.display = currentQuestion < quiz.questions.length - 1 ? 'block' : 'none';
-            document.getElementById('submitBtn').style.display = currentQuestion === quiz.questions.length - 1 ? 'block' : 'none';
+                </div>`;
+            document.getElementById('prevBtn').style.display = current > 0 ? 'block' : 'none';
+            document.getElementById('nextBtn').style.display = current < last ? 'block' : 'none';
+            document.getElementById('submitBtn').style.display = current === last ? 'block' : 'none';
         }
 
-        function saveAnswer(answer) {
-            answers[currentQuestion] = answer;
-        }
+        document.getElementById('quizContent').addEventListener('change', e => {
+            progress.answers[current] = e.target.value;
+            localStorage.setItem('quizProgress', JSON.stringify(progress));
+        });
 
         function previousQuestion() {
-            if (currentQuestion > 0) {
-                currentQuestion--;
-                loadQuestion();
-            }
+            current--;
+            showQuestion();
         }
 
         function nextQuestion() {
-            if (currentQuestion < quiz.questions.length - 1) {
-                currentQuestion++;
-                loadQuestion();
-            }
+            current++;
+            showQuestion();
         }
 
         function submitQuiz() {
-            clearInterval(timerInterval);
+            const unanswered = quiz.questions.length - Object.keys(progress.answers).length;
+            if (unanswered && !confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) return;
+            sendAnswers();
+        }
 
-            const unanswered = quiz.questions.length - Object.keys(answers).length;
-            if (unanswered > 0) {
-                if (!confirm(`You have ${unanswered} unanswered question(s). Submit anyway?`)) {
-                    return;
-                }
-            }
-
-            // Calculate score
-            let correct = 0;
-            quiz.questions.forEach((q, i) => {
-                if (answers[i] === q.correctAnswer) {
-                    correct++;
-                }
-            });
-
-            const score = Math.round((correct / quiz.questions.length) * 100);
-            const user = JSON.parse(localStorage.getItem('currentUser'));
-
-            // Save attempt
+        // The server marks the quiz, so the answers are never on the student's device.
+        async function sendAnswers() {
+            clearInterval(timer);
+            document.getElementById('submitBtn').disabled = true;
             const attempt = {
-                id: Date.now(),
-                quizId: quiz.id,
-                studentId: user.id,
-                score: score,
-                correctAnswers: correct,
-                totalQuestions: quiz.questions.length,
-                answers: answers,
+                id: newId(), quizId: quiz.id, studentId: Store.user().id, subject: quiz.subject, title: quiz.title,
+                answers: progress.answers, timeSpent: Math.round((Date.now() - progress.startedAt) / 60000),
                 completedAt: new Date().toISOString()
             };
+            const result = await Store.save('quizAttempts', [...Store.list('quizAttempts'), attempt]);
+            localStorage.removeItem('quizProgress');
 
-            const attempts = JSON.parse(localStorage.getItem('quizAttempts') || '[]');
-            attempts.push(attempt);
-            localStorage.setItem('quizAttempts', JSON.stringify(attempts));
-
-            alert(`Quiz Completed!\n\nYour Score: ${score}%\nCorrect Answers: ${correct}/${quiz.questions.length}`);
-            window.location.href = 'student-quizzes.html';
+            const score = result.docs.find(doc => doc?.id === attempt.id);
+            if (result.error) alert(result.error);
+            else if (score) alert(`Quiz Completed!\n\nYour Score: ${score.score}%\nCorrect Answers: ${score.correctAnswers}/${score.totalQuestions}`);
+            else alert('You are offline. Your answers are kept on this device and will be marked when the connection returns.');
+            location.href = 'student-quizzes.html';
         }
     </script>
 </body>

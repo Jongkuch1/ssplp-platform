@@ -1,7 +1,15 @@
+const mongoose = require('mongoose');
 const LearningModule = require('../models/LearningModule');
 const Quiz = require('../models/Quiz');
 const Progress = require('../models/Progress');
 const QuizAttempt = require('../models/QuizAttempt');
+const { loadFor, applyChange, presentContent } = require('../services/platform');
+
+function fail(res, error, message) {
+  const status = error.status || (['ValidationError', 'CastError'].includes(error.name) ? 400 : 500);
+  if (status === 500) console.error(message, error);
+  res.status(status).json({ message: status === 500 ? message : error.message });
+}
 
 // Get all learning modules
 const getLearningModules = async (req, res) => {
@@ -18,7 +26,7 @@ const getLearningModules = async (req, res) => {
     
     res.json(modules);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching learning modules', error: error.message });
+    fail(res, error, 'Error fetching learning modules');
   }
 };
 
@@ -32,21 +40,22 @@ const getModulesBySubject = async (req, res) => {
     
     res.json(modules);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching modules by subject', error: error.message });
+    fail(res, error, 'Error fetching modules by subject');
   }
 };
 
 // Create learning module (teachers only)
 const createLearningModule = async (req, res) => {
   try {
-    const { title, content, subject, grade, difficulty, estimatedDuration, objectives, resources } = req.body;
+    const { title, description, content, subject, grade, difficulty, estimatedDuration, objectives, resources } = req.body;
     
-    if (req.user.role !== 'teacher' && req.user.role !== 'administrator') {
+    if (req.user.role !== 'teacher' && req.user.role !== 'admin') {
       return res.status(403).json({ message: 'Only teachers and administrators can create modules' });
     }
 
     const module = await LearningModule.create({
       title,
+      description,
       content,
       subject,
       grade,
@@ -60,54 +69,29 @@ const createLearningModule = async (req, res) => {
     await module.populate('createdBy', 'name');
     res.status(201).json(module);
   } catch (error) {
-    res.status(500).json({ message: 'Error creating learning module', error: error.message });
+    fail(res, error, 'Error creating learning module');
   }
 };
 
-// Get quizzes
+// Get quizzes the signed-in person may see
 const getQuizzes = async (req, res) => {
   try {
     const { subject, grade } = req.query;
-    const filter = { isActive: true };
-    
-    if (subject) filter.subject = subject;
-    if (grade) filter.grade = grade;
-
-    const quizzes = await Quiz.find(filter)
-      .populate('createdBy', 'name')
-      .sort({ createdAt: -1 });
-    
-    res.json(quizzes);
+    const { quizzes } = await loadFor({ ...req.user, account: req.account });
+    res.json(quizzes.filter(q => (!subject || q.subject === subject) && (!grade || q.grade === grade)));
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching quizzes', error: error.message });
+    fail(res, error, 'Error fetching quizzes');
   }
 };
 
-// Create quiz (teachers only)
+// Create quiz (teachers and admins); it waits for approval unless an admin made it
 const createQuiz = async (req, res) => {
   try {
-    const { title, subject, grade, description, questions, timeLimit, passingScore, maxAttempts } = req.body;
-    
-    if (req.user.role !== 'teacher' && req.user.role !== 'administrator') {
-      return res.status(403).json({ message: 'Only teachers and administrators can create quizzes' });
-    }
-
-    const quiz = await Quiz.create({
-      title,
-      subject,
-      grade,
-      description,
-      questions,
-      timeLimit,
-      passingScore,
-      maxAttempts,
-      createdBy: req.user._id
-    });
-
-    await quiz.populate('createdBy', 'name');
-    res.status(201).json(quiz);
+    const id = String(new mongoose.Types.ObjectId());
+    await applyChange(req, { collection: 'quizzes', op: 'save', doc: { ...req.body, id } });
+    res.status(201).json(presentContent(await Quiz.findById(id).lean()));
   } catch (error) {
-    res.status(500).json({ message: 'Error creating quiz', error: error.message });
+    fail(res, error, 'Error creating quiz');
   }
 };
 
@@ -120,7 +104,7 @@ const getProgress = async (req, res) => {
     
     res.json(progress);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching progress', error: error.message });
+    fail(res, error, 'Error fetching progress');
   }
 };
 
@@ -147,74 +131,17 @@ const updateProgress = async (req, res) => {
     
     res.json(progress);
   } catch (error) {
-    res.status(500).json({ message: 'Error updating progress', error: error.message });
+    fail(res, error, 'Error updating progress');
   }
 };
 
-// Submit quiz attempt
+// Submit quiz attempt; the server marks it
 const submitQuizAttempt = async (req, res) => {
   try {
-    const { quizId, answers, timeSpent } = req.body;
-    
-    const quiz = await Quiz.findById(quizId);
-    if (!quiz) {
-      return res.status(404).json({ message: 'Quiz not found' });
-    }
-    
-    // Check attempt limit
-    const attemptCount = await QuizAttempt.countDocuments({ 
-      userId: req.user._id, 
-      quizId,
-      status: 'completed'
-    });
-    
-    if (attemptCount >= quiz.maxAttempts) {
-      return res.status(400).json({ message: 'Maximum attempts exceeded' });
-    }
-    
-    // Calculate score
-    let totalPoints = 0;
-    let maxPoints = 0;
-    const processedAnswers = [];
-    
-    quiz.questions.forEach((question, index) => {
-      const userAnswer = answers[index];
-      const isCorrect = question.type === 'multiple-choice' 
-        ? question.options.find(opt => opt.isCorrect)?.text === userAnswer?.selectedAnswer
-        : question.correctAnswer === userAnswer?.selectedAnswer;
-      
-      const pointsEarned = isCorrect ? question.points : 0;
-      totalPoints += pointsEarned;
-      maxPoints += question.points;
-      
-      processedAnswers.push({
-        questionId: question._id,
-        selectedAnswer: userAnswer?.selectedAnswer || '',
-        isCorrect,
-        pointsEarned
-      });
-    });
-    
-    const score = maxPoints > 0 ? Math.round((totalPoints / maxPoints) * 100) : 0;
-    const passed = score >= quiz.passingScore;
-    
-    const attempt = await QuizAttempt.create({
-      userId: req.user._id,
-      quizId,
-      answers: processedAnswers,
-      score,
-      totalPoints,
-      maxPoints,
-      timeSpent,
-      completedAt: new Date(),
-      status: 'completed',
-      passed
-    });
-    
-    await attempt.populate('quizId', 'title subject grade');
-    res.status(201).json(attempt);
+    const id = String(new mongoose.Types.ObjectId());
+    res.status(201).json(await applyChange(req, { collection: 'quizAttempts', op: 'save', doc: { ...req.body, id } }));
   } catch (error) {
-    res.status(500).json({ message: 'Error submitting quiz attempt', error: error.message });
+    fail(res, error, 'Error submitting quiz attempt');
   }
 };
 
@@ -224,10 +151,10 @@ const getQuizAttempts = async (req, res) => {
     const attempts = await QuizAttempt.find({ userId: req.user._id })
       .populate('quizId', 'title subject grade')
       .sort({ createdAt: -1 });
-    
+
     res.json(attempts);
   } catch (error) {
-    res.status(500).json({ message: 'Error fetching quiz attempts', error: error.message });
+    fail(res, error, 'Error fetching quiz attempts');
   }
 };
 

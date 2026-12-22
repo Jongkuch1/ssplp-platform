@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Reports - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -17,25 +18,25 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="admin-dashboard.html" class="nav-link">Home</a>
-                <a href="admin-users.html" class="nav-link">Users</a>
-                <a href="admin-content.html" class="nav-link">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link active">Reports</a>
-                <a href="admin-settings.html" class="nav-link">System Settings</a>
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link active" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
                 <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
-                    <div id="navProfilePic" style="width: 32px; height: 32px; border-radius: 50%; background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 2px solid #6d28d9;">A</div>
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
-                <button id="logoutBtn" class="btn-signin">Logout</button>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle" id="navToggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -46,6 +47,12 @@
             <p>Generate and view platform reports</p>
 
             <div class="card">
+                <h2>Summary</h2>
+                <div id="summary" class="info-list"></div>
+                <a href="admin-progress-tracking.html" class="btn btn-secondary" style="margin-top: 15px;">Student progress tracking</a>
+            </div>
+
+            <div class="card">
                 <h2>Available Reports</h2>
                 <div class="activity-list">
                     <div class="activity-item" style="padding: 15px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 15px;">
@@ -54,7 +61,8 @@
                             <strong>User Activity Report</strong>
                             <p style="margin: 5px 0; color: #6b7280;">Monthly user engagement statistics</p>
                         </div>
-                        <button class="btn btn-primary btn-sm" onclick="window.location.href='admin-progress-tracking.html'">View</button>
+                        <button class="btn btn-primary btn-sm" onclick="viewReport('user-activity', 'User Activity Report')">View</button>
+                        <button class="btn btn-secondary btn-sm" onclick="downloadReport('user-activity')">Download</button>
                     </div>
                     <div class="activity-item" style="padding: 15px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 15px;">
                         <i class="fas fa-graduation-cap" style="color: #10b981; font-size: 1.5rem;"></i>
@@ -62,7 +70,8 @@
                             <strong>Student Performance Report</strong>
                             <p style="margin: 5px 0; color: #6b7280;">Academic progress and achievements</p>
                         </div>
-                        <button class="btn btn-primary btn-sm" onclick="window.location.href='admin-progress-tracking.html'">View</button>
+                        <button class="btn btn-primary btn-sm" onclick="viewReport('student-performance', 'Student Performance Report')">View</button>
+                        <button class="btn btn-secondary btn-sm" onclick="downloadReport('student-performance')">Download</button>
                     </div>
                     <div class="activity-item" style="padding: 15px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 15px;">
                         <i class="fas fa-book" style="color: #f59e0b; font-size: 1.5rem;"></i>
@@ -70,25 +79,69 @@
                             <strong>Content Usage Report</strong>
                             <p style="margin: 5px 0; color: #6b7280;">Most accessed learning materials</p>
                         </div>
-                        <button class="btn btn-primary btn-sm" onclick="window.location.href='admin-progress-tracking.html'">View</button>
+                        <button class="btn btn-primary btn-sm" onclick="viewReport('content-usage', 'Content Usage Report')">View</button>
+                        <button class="btn btn-secondary btn-sm" onclick="downloadReport('content-usage')">Download</button>
                     </div>
                 </div>
             </div>
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const profilePic = document.getElementById('navProfilePic');
-            if (currentUser.profilePic) {
-                profilePic.innerHTML = `<img src="${currentUser.profilePic}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-            } else if (currentUser.name) {
-                const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-                profilePic.textContent = initials;
-            }
+        const count = (key, status) => Store.list(key).filter(item => !status || item.status === status).length;
+
+        const REPORTS = {
+            'user-activity': () => ({
+                headings: ['Name', 'Email', 'Role', 'Status', 'Joined', 'Last active'],
+                rows: Store.list('users').map(u => [u.name, u.email, u.role, u.status, formatDate(u.createdAt), formatDate(u.lastActive) || 'Never'])
+            }),
+            'student-performance': () => ({
+                headings: ['Student', 'Grade', 'Quizzes', 'Average score', 'Assignments', 'Graded'],
+                rows: Store.list('users').filter(u => u.role === 'student').map(u => {
+                    const attempts = marked(Store.list('quizAttempts')).filter(a => a.studentId === u.id);
+                    const submissions = Store.list('submissions').filter(s => s.studentId === u.id);
+                    return [u.name, u.grade || '', attempts.length, attempts.length ? average(attempts.map(a => a.score)) + '%' : '',
+                        submissions.length, submissions.filter(s => s.status === 'graded').length];
+                })
+            }),
+            'content-usage': () => ({
+                headings: ['Title', 'Subject', 'Type', 'Status', 'Views', 'Minutes'],
+                rows: Store.list('resources').map(r => {
+                    const visits = Store.list('resourceAccess').filter(a => a.resourceId === r.id);
+                    return [r.title, r.subject, r.type, r.status, visits.length, visits.reduce((sum, a) => sum + (a.timeSpent || 0), 0)];
+                }).sort((a, b) => b[4] - a[4])
+            })
+        };
+
+        function viewReport(name, title) {
+            const { headings, rows } = REPORTS[name]();
+            const cell = (tag, value) => `<${tag} style="padding: 8px; text-align: left; border-bottom: 1px solid #e5e7eb;">${esc(value)}</${tag}>`;
+            openDialog(title, rows.length ? `
+                <div style="overflow-x: auto;"><table style="width: 100%; border-collapse: collapse;">
+                    <thead><tr>${headings.map(h => cell('th', h)).join('')}</tr></thead>
+                    <tbody>${rows.map(row => `<tr>${row.map(value => cell('td', value)).join('')}</tr>`).join('')}</tbody>
+                </table></div>` : '<p>Nothing to report yet.</p>');
+        }
+
+        function downloadReport(name) {
+            const { headings, rows } = REPORTS[name]();
+            downloadCsv(name, [headings, ...rows]);
+        }
+
+        Store.live(() => {
+            const item = (label, value) => `<div class="info-item"><strong>${label}:</strong> ${value}</div>`;
+            document.getElementById('summary').innerHTML =
+                item('Users', count('users')) +
+                item('Live courses', count('courses', 'active')) +
+                item('Live quizzes', count('quizzes', 'active')) +
+                item('Live assignments', count('assignments', 'active')) +
+                item('Quiz attempts', count('quizAttempts')) +
+                item('Assignments submitted', count('submissions')) +
+                item('Average quiz score', count('quizAttempts') ? average(marked(Store.list('quizAttempts')).map(a => a.score)) + '%' : 'No data');
         });
     </script>
 </body>

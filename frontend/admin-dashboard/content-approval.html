@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Content Approval - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/admin-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,18 +14,31 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="admin-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="admin-dashboard.html" class="nav-link">Home</a>
-                <a href="admin-users.html" class="nav-link">Users</a>
-                <a href="admin-content.html" class="nav-link active">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link">Reports</a>
-                <a href="admin-settings.html" class="nav-link">System Settings</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link active" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -32,6 +46,8 @@
         <div class="container">
             <h1><i class="fas fa-check-circle"></i> Content Approval Queue</h1>
             
+            <p id="otherContent"></p>
+
             <div class="card">
                 <div class="filter-bar">
                     <select id="typeFilter" class="filter-select">
@@ -39,15 +55,10 @@
                         <option value="video">Video</option>
                         <option value="audio">Audio</option>
                         <option value="pdf">PDF</option>
-                        <option value="text">Text</option>
+                        <option value="document">Document</option>
                     </select>
                     <select id="subjectFilter" class="filter-select">
                         <option value="">All Subjects</option>
-                        <option value="Mathematics">Mathematics</option>
-                        <option value="English">English</option>
-                        <option value="Physics">Physics</option>
-                        <option value="Chemistry">Chemistry</option>
-                        <option value="Biology">Biology</option>
                     </select>
                 </div>
 
@@ -80,90 +91,85 @@
         </div>
     </div>
 
-    <script src="js/universal.js"></script>
-    <script src="js/admin-features.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        let currentResourceId = null;
+        let openId = null;
+        fillSubjects('subjectFilter');
+
+        const size = r => `${(r.size / 1048576).toFixed(2)} MB`;
 
         function loadPendingContent() {
-            const pending = AdminFeatures.getPendingContent();
             const type = document.getElementById('typeFilter').value;
             const subject = document.getElementById('subjectFilter').value;
-            
-            let filtered = pending.filter(r => {
-                const matchType = !type || r.type === type;
-                const matchSubject = !subject || r.subject === subject;
-                return matchType && matchSubject;
-            });
-            
-            const container = document.getElementById('pendingContent');
-            container.innerHTML = filtered.length ? filtered.map(r => `
-                <div class="content-card">
-                    <div class="content-icon">
-                        <i class="fas fa-${r.type === 'video' ? 'video' : r.type === 'audio' ? 'music' : 'file-pdf'}"></i>
+            const icons = { video: 'fa-video', audio: 'fa-music', pdf: 'fa-file-pdf' };
+
+            document.getElementById('pendingContent').innerHTML = Store.list('resources')
+                .filter(r => r.status === 'pending_approval' && (!type || r.type === type) && (!subject || r.subject === subject))
+                .map(r => `
+                    <div class="content-card">
+                        <div class="content-icon"><i class="fas ${icons[r.type] || 'fa-file'}"></i></div>
+                        <h4>${esc(r.title)}</h4>
+                        <p><strong>Subject:</strong> ${esc(r.subject)}</p>
+                        <p><strong>Teacher:</strong> ${nameOf(r.teacherId, 'Unknown')}</p>
+                        <p><strong>Type:</strong> ${esc(r.type)}</p>
+                        <p><strong>Size:</strong> ${size(r)}</p>
+                        <small>Uploaded: ${formatDate(r.uploadedAt)}</small>
+                        <button class="btn btn-primary" onclick="reviewContent('${r.id}')">Review</button>
                     </div>
-                    <h4>${r.title}</h4>
-                    <p><strong>Subject:</strong> ${r.subject}</p>
-                    <p><strong>Grade:</strong> ${r.grade}</p>
-                    <p><strong>Type:</strong> ${r.type}</p>
-                    <p><strong>Size:</strong> ${(r.size / 1024 / 1024).toFixed(2)} MB</p>
-                    <small>Uploaded: ${new Date(r.uploadedAt).toLocaleDateString()}</small>
-                    <button class="btn btn-primary" onclick="reviewContent(${r.id})">
-                        Review
-                    </button>
-                </div>
-            `).join('') : '<p>No pending content</p>';
+                `).join('') || '<p>No pending files</p>';
+
+            const others = pendingContent().filter(item => item.key !== 'resources').length;
+            document.getElementById('otherContent').innerHTML = others
+                ? `${others} course${others === 1 ? '' : 's'}, quizzes or assignments are also waiting. <a href="admin-content.html">Review them</a>` : '';
         }
 
-        function reviewContent(resourceId) {
-            currentResourceId = resourceId;
-            const resources = JSON.parse(localStorage.getItem('resources') || '[]');
-            const resource = resources.find(r => r.id == resourceId);
-            
+        function reviewContent(id) {
+            openId = id;
+            const r = Store.list('resources').find(x => x.id === id);
             document.getElementById('contentDetails').innerHTML = `
                 <div class="content-preview">
-                    <p><strong>Title:</strong> ${resource.title}</p>
-                    <p><strong>Description:</strong> ${resource.description || 'N/A'}</p>
-                    <p><strong>Subject:</strong> ${resource.subject}</p>
-                    <p><strong>Grade:</strong> ${resource.grade}</p>
-                    <p><strong>Type:</strong> ${resource.type}</p>
-                    <p><strong>File:</strong> ${resource.name}</p>
-                    <p><strong>Size:</strong> ${(resource.size / 1024 / 1024).toFixed(2)} MB</p>
-                    <p><strong>Uploaded:</strong> ${new Date(resource.uploadedAt).toLocaleString()}</p>
-                </div>
-            `;
-            
+                    <p><strong>Title:</strong> ${esc(r.title)}</p>
+                    <p><strong>Description:</strong> ${esc(r.description || 'N/A')}</p>
+                    <p><strong>Subject:</strong> ${esc(r.subject)}</p>
+                    <p><strong>Type:</strong> ${esc(r.type)}</p>
+                    <p><strong>File:</strong> ${esc(r.fileName)} (${size(r)})</p>
+                    <p><strong>Uploaded:</strong> ${formatDateTime(r.uploadedAt)}</p>
+                    <button class="btn btn-secondary" onclick="Store.openResource('${r.id}').catch(e => alert(e.message))"><i class="fas fa-eye"></i> Open the file</button>
+                </div>`;
             document.getElementById('reviewModal').style.display = 'flex';
         }
 
-        function approveContent() {
-            AdminFeatures.approveContent(currentResourceId);
+        async function decide(changes, done) {
+            const resources = Store.list('resources').map(r => (r.id === openId ? { ...r, ...changes } : r));
             closeReviewModal();
+            await reportSave(Store.save('resources', resources), done);
             loadPendingContent();
         }
 
+        function approveContent() {
+            decide({ status: 'approved' }, 'Content approved!');
+        }
+
         function rejectContent() {
-            const reason = document.getElementById('rejectionReason').value;
-            if (!reason) {
-                Universal.showToast('Please provide rejection reason', 'warning');
+            const rejectionReason = document.getElementById('rejectionReason').value.trim();
+            if (!rejectionReason) {
+                alert('Please provide a rejection reason');
                 return;
             }
-            AdminFeatures.rejectContent(currentResourceId, reason);
-            closeReviewModal();
-            loadPendingContent();
+            decide({ status: 'rejected', rejectionReason }, 'Content rejected!');
         }
 
         function closeReviewModal() {
             document.getElementById('reviewModal').style.display = 'none';
-            currentResourceId = null;
             document.getElementById('rejectionReason').value = '';
         }
 
         document.getElementById('typeFilter').addEventListener('change', loadPendingContent);
         document.getElementById('subjectFilter').addEventListener('change', loadPendingContent);
-
-        document.addEventListener('DOMContentLoaded', loadPendingContent);
+        Store.live(loadPendingContent);
     </script>
 </body>
 </html>

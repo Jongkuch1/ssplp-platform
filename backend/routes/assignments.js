@@ -1,37 +1,27 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Assignment = require('../models/Assignment');
 const auth = require('../middleware/auth');
+const { HttpError, handle, requireId } = require('../utils');
+const { loadFor, applyChange, presentContent } = require('../services/platform');
 
-// Get all assignments
-router.get('/', async (req, res) => {
-  try {
-    const assignments = await Assignment.find({ status: 'approved' }).populate('teacherId', 'name');
-    res.json(assignments);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/', auth, handle(async (req, res) => {
+  res.json((await loadFor({ ...req.user, account: req.account })).assignments);
+}));
 
-// Create assignment
-router.post('/', auth, async (req, res) => {
-  try {
-    const assignment = new Assignment({ ...req.body, teacherId: req.user.id });
-    await assignment.save();
-    res.status(201).json(assignment);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.post('/', auth, handle(async (req, res) => {
+  const id = String(new mongoose.Types.ObjectId());
+  await applyChange(req, { collection: 'assignments', op: 'save', doc: { ...req.body, id } });
+  res.status(201).json(presentContent(await Assignment.findById(id).lean()));
+}));
 
-// Update assignment status
-router.put('/:id/status', auth, async (req, res) => {
-  try {
-    const assignment = await Assignment.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });
-    res.json(assignment);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+// Approve or reject
+router.put('/:id/status', auth, auth.requireRole('admin'), handle(async (req, res) => {
+  const assignment = await Assignment.findById(requireId(req.params.id)).lean();
+  if (!assignment) throw new HttpError(404, 'Assignment not found');
+  await applyChange(req, { collection: 'assignments', op: 'save', doc: { id: req.params.id, status: req.body.status } });
+  res.json(presentContent(await Assignment.findById(req.params.id).lean()));
+}));
 
 module.exports = router;

@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Quizzes - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -17,26 +19,28 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="student-dashboard.html" class="nav-link">Home</a>
-                <a href="subjects.html" class="nav-link">Subjects</a>
-                <a href="student-quizzes.html" class="nav-link active">Quizzes</a>
-                <a href="student-assignments.html" class="nav-link">Assignments</a>
-                <a href="tutoring.html" class="nav-link">Tutoring</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
+                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
+                <a href="student-quizzes.html" class="nav-link active" data-i18n="quizzes">Quizzes</a>
+                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
+                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary">
-                    <i class="fas fa-user"></i>
-                    <span>Profile</span>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
                 </a>
-                <button id="logoutBtn" class="btn-signin">Logout</button>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -72,106 +76,59 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
     <script src="js/core/app.js"></script>
-    <script src="js/load-profile.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            translatePage();
-            const user = JSON.parse(localStorage.getItem('currentUser'));
-            if (!user || user.role !== 'student') {
-                window.location.href = 'login.html';
-                return;
-            }
+        Store.live(() => {
+            const quizzes = Store.list('quizzes');
+            const attempts = Store.list('quizAttempts');
 
-            // Load profile picture
-            if (user.profilePicture) {
-                document.getElementById('navProfilePic').src = user.profilePicture;
-            }
-
-            const quizzes = JSON.parse(localStorage.getItem('quizzes') || '[]').filter(q => q.status === 'active');
-            const quizAttempts = JSON.parse(localStorage.getItem('quizAttempts') || '[]').filter(a => a.studentId === user.id);
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-
-            // Update stats
             document.getElementById('totalQuizzes').textContent = quizzes.length;
-            document.getElementById('completedQuizzes').textContent = quizAttempts.length;
-            
-            if (quizAttempts.length > 0) {
-                const avgScore = Math.round(quizAttempts.reduce((sum, a) => sum + a.score, 0) / quizAttempts.length);
-                document.getElementById('avgScore').textContent = avgScore + '%';
-            }
+            document.getElementById('completedQuizzes').textContent = attempts.length;
+            document.getElementById('avgScore').textContent = average(marked(attempts).map(a => a.score)) + '%';
 
-            const container = document.getElementById('quizzesList');
-
-            if (quizzes.length === 0) {
-                container.innerHTML = `
-                    <div class="card" style="text-align: center; padding: 40px;">
-                        <i class="fas fa-clipboard-list" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 20px;"></i>
-                        <h3>No Quizzes Available</h3>
-                        <p style="color: #64748b;">Your teacher hasn't posted any quizzes yet. Check back later!</p>
-                    </div>
-                `;
-                return;
-            }
-
-            container.innerHTML = quizzes.map(quiz => {
-                const teacher = users.find(u => u.id === quiz.teacherId);
-                const attempt = quizAttempts.find(a => a.quizId === quiz.id);
-                
+            document.getElementById('quizzesList').innerHTML = quizzes.map(quiz => {
+                const attempt = attempts.find(a => a.quizId === quiz.id);
                 return `
                     <div class="card">
-                        <div style="display: flex; justify-content: space-between; align-items: start; gap: 20px;">
-                            <div style="flex: 1;">
-                                <h3 style="margin: 0 0 10px 0;">${quiz.title}</h3>
-                                <p style="color: #64748b; margin: 5px 0;">
-                                    <i class="fas fa-book"></i> ${quiz.subject}
-                                </p>
-                                <p style="color: #64748b; margin: 5px 0;">
-                                    <i class="fas fa-user"></i> ${teacher ? teacher.name : 'Teacher'}
-                                </p>
-                                <p style="color: #64748b; margin: 5px 0;">
-                                    <i class="fas fa-question-circle"></i> ${quiz.questions.length} questions
-                                </p>
-                                <p style="color: #64748b; margin: 5px 0;">
-                                    <i class="fas fa-clock"></i> ${quiz.timeLimit} minutes
-                                </p>
-                                ${attempt ? `
-                                    <div style="margin-top: 10px; padding: 10px; background: ${attempt.score >= 80 ? '#dcfce7' : attempt.score >= 60 ? '#fef9c3' : '#fee2e2'}; border-radius: 6px;">
-                                        <strong>Your Score: ${attempt.score}%</strong>
-                                        <p style="margin: 5px 0; font-size: 0.9rem;">Completed on ${new Date(attempt.completedAt).toLocaleDateString()}</p>
-                                    </div>
-                                ` : ''}
+                        <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 20px;">
+                            <div style="flex: 1; min-width: 200px;">
+                                <h3 style="margin: 0 0 10px 0;">${esc(quiz.title)}</h3>
+                                <p style="color: #64748b; margin: 5px 0;"><i class="fas fa-book"></i> ${esc(quiz.subject)}</p>
+                                <p style="color: #64748b; margin: 5px 0;"><i class="fas fa-user"></i> ${nameOf(quiz.teacherId, 'Teacher')}</p>
+                                <p style="color: #64748b; margin: 5px 0;"><i class="fas fa-question-circle"></i> ${quiz.questions.length} questions</p>
+                                <p style="color: #64748b; margin: 5px 0;"><i class="fas fa-clock"></i> ${quiz.timeLimit} minutes</p>
+                                ${attempt ? resultBox(attempt) : ''}
                             </div>
-                            <div>
-                                ${attempt ? 
-                                    `<button class="btn btn-secondary" onclick="viewResults(${quiz.id})">
-                                        <i class="fas fa-eye"></i> View Results
-                                    </button>` :
-                                    `<button class="btn btn-primary" onclick="startQuiz(${quiz.id})">
-                                        <i class="fas fa-play"></i> Start Quiz
-                                    </button>`
-                                }
-                            </div>
+                            ${attempt ? '' : `<button class="btn btn-primary" onclick="startQuiz('${quiz.id}')"><i class="fas fa-play"></i> Start Quiz</button>`}
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    </div>`;
+            }).join('') || `
+                <div class="card" style="text-align: center; padding: 40px;">
+                    <i class="fas fa-clipboard-list" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 20px;"></i>
+                    <h3>No Quizzes Available</h3>
+                    <p style="color: #64748b;">Your teacher hasn't posted any quizzes yet. Check back later!</p>
+                </div>`;
+            translatePage();
         });
+
+        function resultBox(attempt) {
+            if (typeof attempt.score !== 'number') {
+                return '<p style="margin-top: 10px; color: #b45309;">Waiting to be sent. Your score will show once you are online.</p>';
+            }
+            const colour = attempt.score >= 80 ? '#dcfce7' : attempt.score >= 60 ? '#fef9c3' : '#fee2e2';
+            return `
+                <div style="margin-top: 10px; padding: 10px; background: ${colour}; border-radius: 6px;">
+                    <strong>Your Score: ${attempt.score}%</strong> (${attempt.correctAnswers} of ${attempt.totalQuestions} correct)
+                    <p style="margin: 5px 0; font-size: 0.9rem;">Completed on ${formatDate(attempt.completedAt)}</p>
+                </div>`;
+        }
 
         function startQuiz(quizId) {
             localStorage.setItem('currentQuizId', quizId);
-            window.location.href = 'take-quiz.html';
-        }
-
-        function viewResults(quizId) {
-            const user = JSON.parse(localStorage.getItem('currentUser'));
-            const attempt = JSON.parse(localStorage.getItem('quizAttempts') || '[]')
-                .find(a => a.quizId === quizId && a.studentId === user.id);
-            
-            if (attempt) {
-                alert(`Quiz Results\n\nScore: ${attempt.score}%\nCorrect: ${attempt.correctAnswers}/${attempt.totalQuestions}\nCompleted: ${new Date(attempt.completedAt).toLocaleString()}`);
-            }
+            location.href = 'take-quiz.html';
         }
     </script>
 </body>

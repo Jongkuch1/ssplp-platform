@@ -1,216 +1,185 @@
-// Initialize navigation based on user role
-function initNavigation() {
-    // Attach logout handler to existing button - wait for DOM to be ready
-    setTimeout(() => {
-        const logoutBtn = document.getElementById('logoutBtn');
-        if (logoutBtn && !logoutBtn.hasAttribute('data-listener')) {
-            logoutBtn.setAttribute('data-listener', 'true');
-            logoutBtn.onclick = function(e) {
-                e.preventDefault();
-                e.stopPropagation();
-                handleLogout();
-                return false;
-            };
-        }
-    }, 100);
-}
+// Shared page behaviour: signing in and out, the navigation bar, and small
+// pieces of display that several pages use.
 
-function handleLogout() {
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('token');
-    window.location.href = 'index.html';
-}
-
-// Global logout function that works everywhere
-window.logout = function() {
-    localStorage.removeItem('currentUser');
-    localStorage.removeItem('token');
-    window.location.href = 'index.html';
+const SUBJECT_ICONS = {
+    'Mathematics': 'fa-calculator', 'English': 'fa-book', 'Physics': 'fa-atom', 'Chemistry': 'fa-flask',
+    'Biology': 'fa-dna', 'Agriculture': 'fa-seedling', 'Additional Mathematics': 'fa-square-root-alt',
+    'ICT': 'fa-laptop-code', 'History': 'fa-landmark', 'Geography': 'fa-globe', 'Commerce': 'fa-briefcase',
+    'Accounting': 'fa-coins', 'Literature': 'fa-book-open', 'CRE': 'fa-cross', 'Citizenship': 'fa-flag'
 };
+const SUBJECTS = Object.keys(SUBJECT_ICONS);
+const subjectIcon = subject => SUBJECT_ICONS[subject] || 'fa-book';
 
-// Auto-attach logout to all logout buttons on page load
-document.addEventListener('DOMContentLoaded', function() {
-    const logoutButtons = document.querySelectorAll('#logoutBtn, .btn-logout, [data-logout]');
-    logoutButtons.forEach(btn => {
-        if (!btn.hasAttribute('data-logout-attached')) {
-            btn.setAttribute('data-logout-attached', 'true');
-            btn.addEventListener('click', function(e) {
-                e.preventDefault();
-                logout();
-            });
+// ---------- Display ----------
+
+const formatDate = value => (value ? new Date(value).toLocaleDateString() : '');
+const formatDateTime = value => (value ? new Date(value).toLocaleString() : '');
+const average = numbers => (numbers.length ? Math.round(numbers.reduce((a, b) => a + b, 0) / numbers.length) : 0);
+const nameOf = (id, fallback) => esc(Store.list('users').find(u => u.id === id)?.name || fallback);
+
+// Attempts taken offline have no score until the server has marked them.
+const marked = attempts => attempts.filter(a => typeof a.score === 'number');
+
+// Fills a <select> with every subject, after its first option.
+function fillSubjects(id) {
+    const select = document.getElementById(id);
+    select.length = 1;
+    SUBJECTS.forEach(subject => select.add(new Option(subject, subject)));
+}
+
+function avatar(user, size) {
+    const box = `width: ${size}px; height: ${size}px; border-radius: 50%; flex-shrink: 0;`;
+    if (user.profilePicture) return `<img src="${esc(user.profilePicture)}" alt="" style="${box} object-fit: cover;">`;
+    const initials = (user.name || '?').split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
+    return `<span style="${box} background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: ${Math.round(size * 0.4)}px;">${esc(initials)}</span>`;
+}
+
+// A session can still be joined until it ends.
+const isUpcoming = s => new Date(s.datetime).getTime() + (s.duration || 60) * 60000 > Date.now();
+const byTime = (a, b) => new Date(a.datetime) - new Date(b.datetime);
+
+function joinButton(session) {
+    if (session.status === 'requested') return '<span style="color: #b45309;">Waiting for the teacher</span>';
+    if (!session.meetLink) return '<span style="color: #6b7280;">No link yet</span>';
+    return `<a href="${esc(session.meetLink)}" target="_blank" rel="noopener" class="btn btn-primary" style="white-space: nowrap;">
+        <i class="fas fa-video"></i> Join</a>`;
+}
+
+// Opens a box over the page. `html` must already be safe.
+function openDialog(title, html) {
+    const dialog = document.createElement('dialog');
+    dialog.style.cssText = 'border: none; border-radius: 12px; padding: 24px; width: min(640px, 92vw); max-height: 85vh; overflow-y: auto; margin: auto;';
+    dialog.innerHTML = `
+        <h2 style="margin: 0 0 15px 0;">${esc(title)}</h2>
+        <div>${html}</div>
+        <div style="margin-top: 20px; text-align: right;"><button type="button" class="btn btn-secondary" data-close>Close</button></div>`;
+    dialog.addEventListener('click', e => {
+        if (e.target === dialog || e.target.closest('[data-close]')) dialog.close();
+    });
+    dialog.addEventListener('close', () => dialog.remove());
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    return dialog;
+}
+
+// Older assignments hold their questions as plain text.
+const questionText = question => (typeof question === 'string' ? question : question.text);
+
+function statusLabel(status) {
+    const [text, colour] = {
+        active: ['Live', '#059669'], approved: ['Live', '#059669'], rejected: ['Rejected', '#b91c1c']
+    }[status] || ['Waiting for approval', '#b45309'];
+    return `<span style="color: ${colour}; font-weight: 600;">${text}</span>`;
+}
+
+// Everything teachers have made that an administrator still has to look at.
+const pendingContent = () => ['courses', 'quizzes', 'assignments', 'resources'].flatMap(key =>
+    Store.list(key).filter(item => item.status.startsWith('pending')).map(item => ({ ...item, key })));
+
+// Accounts with three or more failed sign-ins in the last hour.
+function securityAlerts() {
+    const counts = {};
+    Store.list('auditLogs')
+        .filter(l => l.action === 'login_failed' && l.timestamp > Date.now() - 3600000)
+        .forEach(l => { counts[l.user] = (counts[l.user] || 0) + 1; });
+    return Object.entries(counts).filter(([, count]) => count >= 3).map(([user, count]) => ({ user, count }));
+}
+
+function downloadCsv(name, rows) {
+    // A leading apostrophe stops a spreadsheet from running a name such as "=1+1" as a formula.
+    const cell = value => `"${String(value ?? '').replace(/^[=+\-@]/, "'$&").replace(/"/g, '""')}"`;
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(new Blob(['\ufeff' + rows.map(row => row.map(cell).join(',')).join('\r\n')], { type: 'text/csv' }));
+    link.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`;
+    link.click();
+}
+
+// Waits for a save and tells the person how it went. False means it was refused.
+async function reportSave(saving, done) {
+    const result = await saving;
+    if (result.error) {
+        alert(result.error);
+        return false;
+    }
+    if (result.offline) {
+        alert('You are offline. This is kept on your device and will be sent when the connection returns.');
+        return true;
+    }
+    await Store.pull().catch(() => {});
+    if (done) alert(done);
+    return true;
+}
+
+// ---------- Navigation bar ----------
+
+function showProfilePicture() {
+    const user = Store.user();
+    const button = document.getElementById('profileBtn') || document.querySelector('.navbar a[href="profile.html"]');
+    if (!user.name || !button) return;
+    let holder = document.getElementById('navProfilePic');
+    if (!holder) {
+        holder = document.createElement('span');
+        holder.id = 'navProfilePic';
+        button.querySelector('i')?.remove();
+        button.prepend(holder);
+        button.style.cssText += 'display: flex; align-items: center; gap: 8px;';
+    }
+    holder.innerHTML = avatar(user, 32);
+}
+
+function showUnreadMessages() {
+    const me = Store.user().id;
+    const unread = Store.list('messages').filter(m => m.to === me && !m.read).length;
+    document.querySelectorAll('.navbar a[href="messaging.html"]').forEach(link => {
+        link.querySelector('.message-badge')?.remove();
+        if (!unread) return;
+        const badge = document.createElement('span');
+        badge.className = 'message-badge';
+        badge.textContent = unread;
+        badge.style.cssText = 'margin-left: 5px; background: #ef4444; color: white; border-radius: 10px; padding: 2px 6px; font-size: 0.7rem; font-weight: bold;';
+        link.appendChild(badge);
+    });
+}
+
+window.logout = () => Store.signOut();
+
+document.addEventListener('DOMContentLoaded', () => {
+    document.getElementById('logoutBtn')?.addEventListener('click', e => {
+        e.preventDefault();
+        Store.signOut();
+    });
+
+    const menu = document.querySelector('.nav-menu');
+    document.querySelector('.nav-toggle')?.addEventListener('click', () => menu?.classList.toggle('active'));
+
+    const form = document.getElementById('loginForm');
+    form?.addEventListener('submit', async e => {
+        e.preventDefault();
+        const button = form.querySelector('[type=submit]');
+        button.disabled = true;
+        try {
+            await Store.signIn(await API.login({
+                email: document.getElementById('email').value.trim(),
+                password: document.getElementById('password').value
+            }));
+        } catch (error) {
+            alert(error.message);
+        } finally {
+            button.disabled = false;
         }
     });
-});
 
-// Call initNavigation on page load for protected pages
-const protectedPages = [
-    'student-dashboard.html', 'teacher-dashboard.html', 'admin-dashboard.html',
-    'subjects.html', 'quizzes.html', 'progress.html', 'profile.html',
-    'content-management.html', 'create-quiz.html', 'analytics.html', 'reports.html'
-];
-
-const currentPage = window.location.pathname.split('/').pop();
-if (protectedPages.includes(currentPage)) {
-    initNavigation();
-}
-
-// Seed demo users on first load
-function seedDemoUsers() {
-    const dataSeeded = localStorage.getItem('dataSeeded');
-    const forceReseed = localStorage.getItem('forceReseed');
-    
-    if (!dataSeeded || forceReseed === 'true') {
-        const demoUsers = [
-            {
-                email: 'student@ssplp.org',
-                password: 'student123',
-                firstName: 'Demo',
-                lastName: 'Student',
-                role: 'student',
-                grade: 'S1'
-            },
-            {
-                email: 'teacher@ssplp.org',
-                password: 'teacher123',
-                firstName: 'Demo',
-                lastName: 'Teacher',
-                role: 'teacher'
-            },
-            {
-                email: 'admin@ssplp.org',
-                password: 'admin123',
-                firstName: 'Demo',
-                lastName: 'Admin',
-                role: 'admin'
-            }
-        ];
-        
-        localStorage.setItem('users', JSON.stringify(demoUsers));
-        localStorage.setItem('dataSeeded', 'true');
-        localStorage.removeItem('forceReseed');
-        console.log('Demo users seeded successfully!');
-    }
-}
-
-// Seed users immediately
-seedDemoUsers();
-
-// Rest of your existing code...
-document.addEventListener('DOMContentLoaded', function() {
-    // Ensure demo users are seeded
-    seedDemoUsers();
-    const roleSelect = document.getElementById('role');
-    const gradeGroup = document.getElementById('gradeGroup');
-    
-    if (roleSelect && gradeGroup) {
-        roleSelect.addEventListener('change', function() {
-            if (this.value === 'student') {
-                gradeGroup.style.display = 'block';
-            } else {
-                gradeGroup.style.display = 'none';
-            }
+    if (!PUBLIC_PAGES.includes(currentPageName)) {
+        Store.live(() => {
+            showProfilePicture();
+            showUnreadMessages();
         });
-    }
-
-    const loginForm = document.getElementById('loginForm');
-    if (loginForm) {
-        loginForm.addEventListener('submit', async function(e) {
-            e.preventDefault();
-            
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            
-            try {
-                // Try backend login first
-                if (window.API) {
-                    const response = await API.auth.login({ email, password });
-                    localStorage.setItem('token', response.token);
-                    localStorage.setItem('currentUser', JSON.stringify(response.user));
-                    
-                    // Redirect based on role
-                    if (response.user.role === 'student') {
-                        window.location.href = 'student-dashboard.html';
-                    } else if (response.user.role === 'teacher') {
-                        window.location.href = '../teacher-dashboard/teacher-dashboard.html';
-                    } else if (response.user.role === 'admin') {
-                        window.location.href = '../admin-dashboard/admin-dashboard.html';
-                    }
-                    return;
-                }
-            } catch (error) {
-                console.warn('Backend unavailable, using offline mode');
-            }
-            
-            // Fallback to LocalStorage
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const user = users.find(u => u.email === email && u.password === password);
-            
-            if (user) {
-                localStorage.setItem('currentUser', JSON.stringify(user));
-                
-                if (user.role === 'student') {
-                    window.location.href = 'student-dashboard.html';
-                } else if (user.role === 'teacher') {
-                    window.location.href = '../teacher-dashboard/teacher-dashboard.html';
-                } else if (user.role === 'admin') {
-                    window.location.href = '../admin-dashboard/admin-dashboard.html';
-                }
-            } else {
-                alert('Invalid credentials. Please check your email and password.');
-            }
-        });
-    }
-
-    if (window.location.pathname.includes('student-dashboard.html')) {
-        initializeStudentDashboard();
-    } else if (window.location.pathname.includes('teacher-dashboard.html')) {
-        initializeTeacherDashboard();
-    } else if (window.location.pathname.includes('admin-dashboard.html')) {
-        initializeAdminDashboard();
     }
 });
 
-function initializeStudentDashboard() {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser || currentUser.role !== 'student') {
-        window.location.href = 'login.html';
-        return;
-    }
-    document.getElementById('userName').textContent = currentUser.name;
-}
-
-function initializeTeacherDashboard() {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser || currentUser.role !== 'teacher') {
-        window.location.href = 'login.html';
-        return;
-    }
-    document.getElementById('teacherName').textContent = currentUser.name;
-}
-
-function initializeAdminDashboard() {
-    const currentUser = JSON.parse(localStorage.getItem('currentUser'));
-    if (!currentUser || currentUser.role !== 'admin') {
-        window.location.href = 'login.html';
-        return;
-    }
-}
-
-function checkAuth() {
-    const currentUser = localStorage.getItem('currentUser');
-    if (protectedPages.includes(currentPage) && !currentUser) {
-        window.location.href = 'login.html';
-    }
-}
-
-checkAuth();
-
-// Mobile menu toggle
-const navToggle = document.querySelector('.nav-toggle');
-const navMenu = document.querySelector('.nav-menu');
-
-if (navToggle) {
-    navToggle.addEventListener('click', function() {
-        navMenu.classList.toggle('active');
-    });
-}
+// Counts the minutes a student has a page open and visible today.
+const minutesKey = () => `minutes:${Store.user().id}:${new Date().toDateString()}`;
+const minutesToday = () => Number(localStorage.getItem(minutesKey())) || 0;
+setInterval(() => {
+    if (!document.hidden && Store.user().role === 'student') localStorage.setItem(minutesKey(), minutesToday() + 1);
+}, 60000);

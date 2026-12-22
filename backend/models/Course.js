@@ -8,6 +8,7 @@ const courseSchema = new mongoose.Schema({
   teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   modules: [{
     title: String,
+    description: String,
     content: String,
     duration: String
   }],

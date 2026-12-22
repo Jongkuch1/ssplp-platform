@@ -2,16 +2,12 @@ FROM node:20-alpine
 
 WORKDIR /app
 
-# Copy root package files (for postinstall script)
-COPY package*.json ./
-
-# Install root dependencies (triggers postinstall which installs backend deps)
-RUN npm ci --production
-
-# Copy entire repo
 COPY . .
 
-# Expose port (Vercel/Docker will map this)
+# Also installs the backend's packages, through the postinstall script
+RUN npm install --omit=dev
+
+# Vercel/Docker will map this port
 ENV PORT=3000
 EXPOSE 3000
 

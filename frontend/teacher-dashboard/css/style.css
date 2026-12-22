@@ -1827,3 +1827,96 @@ body {
         grid-template-columns: 1fr;
     }
 }
+
+/* Navigation bar: the links fold into a menu before they would push Logout off the screen */
+.navbar .container {
+    max-width: 1400px;
+}
+
+.navbar .nav-menu {
+    gap: 4px;
+}
+
+.navbar .nav-link {
+    padding: 8px 10px;
+}
+
+.nav-account {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+}
+
+@media (max-width: 1200px) {
+    .navbar .container {
+        flex-wrap: wrap;
+        gap: 0 10px;
+        max-height: calc(100vh - 2rem);
+        overflow-y: auto;
+    }
+
+    .nav-account {
+        margin-left: auto;
+    }
+
+    .nav-toggle {
+        display: block;
+        color: #6d28d9;
+    }
+
+    .navbar .nav-menu {
+        display: none;
+        position: static;
+        order: 3;
+        width: 100%;
+        height: auto;
+        padding: 10px 0 0;
+        flex-direction: column;
+        align-items: stretch;
+        border: none;
+        box-shadow: none;
+        transform: none;
+        transition: none;
+    }
+
+    .navbar .nav-menu.active {
+        display: flex;
+    }
+}
+
+@media (max-width: 600px) {
+    .nav-account {
+        display: none;
+        order: 4;
+        width: 100%;
+        padding-top: 10px;
+        flex-wrap: wrap;
+    }
+
+    .nav-menu.active ~ .nav-account {
+        display: flex;
+    }
+}
+
+/* Wide tables scroll sideways on phones instead of stretching the page */
+@media (max-width: 768px) {
+    .card {
+        overflow-x: auto;
+    }
+
+    table {
+        display: block;
+        overflow-x: auto;
+    }
+}
+
+/* Let the dashboard columns shrink to the screen */
+.dashboard-content > * {
+    min-width: 0;
+}
+
+@media (max-width: 768px) {
+    .dashboard .dashboard-content {
+        grid-template-columns: minmax(0, 1fr);
+    }
+}

@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Create Quiz - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -12,18 +13,32 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="teacher-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="teacher-dashboard.html" class="nav-link">Dashboard</a>
-                <a href="teacher-courses.html" class="nav-link">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link">Assignments</a>
-                <a href="create-quiz.html" class="nav-link active">Quizzes</a>
-                <a href="teacher-students.html" class="nav-link">Students</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link active" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -44,21 +59,6 @@
                         <label for="subject">Subject</label>
                         <select id="subject" required>
                             <option value="">Select Subject</option>
-                            <option value="Mathematics">Mathematics</option>
-                            <option value="English">English</option>
-                            <option value="Physics">Physics</option>
-                            <option value="Chemistry">Chemistry</option>
-                            <option value="Biology">Biology</option>
-                            <option value="Agriculture">Agriculture</option>
-                            <option value="Additional Mathematics">Additional Mathematics</option>
-                            <option value="ICT">ICT</option>
-                            <option value="History">History</option>
-                            <option value="Geography">Geography</option>
-                            <option value="Commerce">Commerce</option>
-                            <option value="Accounting">Accounting</option>
-                            <option value="Literature">Literature</option>
-                            <option value="CRE">CRE</option>
-                            <option value="Citizenship">Citizenship</option>
                         </select>
                     </div>
                     <div class="form-group">
@@ -106,91 +106,54 @@
         </div>
     </section>
 
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        let questionCount = 1;
-        
+        fillSubjects('subject');
+
+        const container = document.getElementById('questionsContainer');
+        const firstQuestion = container.querySelector('.question-item');
+
         document.getElementById('addQuestion').addEventListener('click', () => {
-            questionCount++;
-            const container = document.getElementById('questionsContainer');
-            const newQuestion = document.createElement('div');
-            newQuestion.className = 'question-item';
-            newQuestion.style.cssText = 'border: 1px solid #e5e7eb; padding: 20px; border-radius: 8px; margin-bottom: 20px;';
-            newQuestion.innerHTML = `
-                <div class="form-group">
-                    <label>Question ${questionCount}</label>
-                    <textarea class="question-text" placeholder="Enter your question here..." rows="3" required></textarea>
-                </div>
-                <div style="display: grid; gap: 10px;">
-                    <input type="text" class="option-a" placeholder="Option A" required>
-                    <input type="text" class="option-b" placeholder="Option B" required>
-                    <input type="text" class="option-c" placeholder="Option C" required>
-                    <input type="text" class="option-d" placeholder="Option D" required>
-                </div>
-                <div class="form-group">
-                    <label>Correct Answer</label>
-                    <select class="correct-answer" required>
-                        <option value="">Select correct answer</option>
-                        <option value="A">Option A</option>
-                        <option value="B">Option B</option>
-                        <option value="C">Option C</option>
-                        <option value="D">Option D</option>
-                    </select>
-                </div>
-                <button type="button" class="btn btn-secondary btn-sm" onclick="this.parentElement.remove(); updateQuestionNumbers();">Remove</button>
-            `;
-            container.appendChild(newQuestion);
+            const item = firstQuestion.cloneNode(true);
+            item.querySelectorAll('input, textarea, select').forEach(field => { field.value = ''; });
+            const remove = document.createElement('button');
+            remove.type = 'button';
+            remove.className = 'btn btn-secondary btn-sm';
+            remove.textContent = 'Remove';
+            remove.addEventListener('click', () => {
+                item.remove();
+                numberQuestions();
+            });
+            item.appendChild(remove);
+            container.appendChild(item);
+            numberQuestions();
         });
-        
-        function updateQuestionNumbers() {
-            const questions = document.querySelectorAll('.question-item');
-            questions.forEach((q, i) => {
-                q.querySelector('label').textContent = `Question ${i + 1}`;
+
+        function numberQuestions() {
+            container.querySelectorAll('.question-item').forEach((item, i) => {
+                item.querySelector('label').textContent = `Question ${i + 1}`;
             });
-            questionCount = questions.length;
         }
-        
-        document.getElementById('quizForm').addEventListener('submit', (e) => {
+
+        document.getElementById('quizForm').addEventListener('submit', async e => {
             e.preventDefault();
-            
-            const user = JSON.parse(localStorage.getItem('currentUser'));
-            if (!user || user.role !== 'teacher') {
-                alert('Only teachers can create quizzes');
-                return;
-            }
-            
-            const questions = [];
-            document.querySelectorAll('.question-item').forEach((item, index) => {
-                questions.push({
-                    id: index + 1,
-                    question: item.querySelector('.question-text').value,
-                    options: {
-                        A: item.querySelector('.option-a').value,
-                        B: item.querySelector('.option-b').value,
-                        C: item.querySelector('.option-c').value,
-                        D: item.querySelector('.option-d').value
-                    },
-                    correctAnswer: item.querySelector('.correct-answer').value
-                });
-            });
-            
             const quiz = {
-                id: Date.now(),
-                teacherId: user.id,
-                title: document.getElementById('quizTitle').value,
-                subject: document.getElementById('subject').value,
-                timeLimit: parseInt(document.getElementById('timeLimit').value),
-                questions: questions,
-                createdAt: new Date().toISOString(),
-                status: 'active'
+                id: newId(), teacherId: Store.user().id, title: document.getElementById('quizTitle').value.trim(),
+                subject: document.getElementById('subject').value, timeLimit: Number(document.getElementById('timeLimit').value),
+                questions: [...container.querySelectorAll('.question-item')].map(item => ({
+                    question: item.querySelector('.question-text').value.trim(),
+                    options: Object.fromEntries(['a', 'b', 'c', 'd'].map(key =>
+                        [key.toUpperCase(), item.querySelector(`.option-${key}`).value.trim()])),
+                    correctAnswer: item.querySelector('.correct-answer').value
+                })),
+                createdAt: new Date().toISOString(), status: 'pending'
             };
-            
-            const quizzes = JSON.parse(localStorage.getItem('quizzes') || '[]');
-            quizzes.push(quiz);
-            localStorage.setItem('quizzes', JSON.stringify(quizzes));
-            
-            alert('Quiz created successfully!');
-            window.location.href = 'teacher-dashboard.html';
+            const saved = await reportSave(Store.save('quizzes', [...Store.list('quizzes'), quiz]),
+                'Quiz created. Students can take it once an administrator approves it.');
+            if (saved) location.href = 'teacher-courses.html';
         });
     </script>
 </body>

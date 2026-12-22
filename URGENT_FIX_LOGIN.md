@@ -97,7 +97,7 @@ Before testing login, check if the API is online:
 
 Visit: **https://ssplp-platform.vercel.app/api/health**
 
-✅ **Should see:** `{"status":"OK","message":"SSPLP Backend Running on Vercel"}`
+✅ **Should see:** `{"status":"OK","message":"SSPLP Backend Running"}`
 
 ❌ **If you see:** Error message or blank page, environment variables are still not set correctly.
 

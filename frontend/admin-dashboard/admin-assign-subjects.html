@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Assign Subjects - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/admin-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -40,18 +41,31 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="admin-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="admin-dashboard.html" class="nav-link">Home</a>
-                <a href="admin-users.html" class="nav-link">Users</a>
-                <a href="admin-content.html" class="nav-link">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link">Reports</a>
-                <a href="admin-settings.html" class="nav-link">System Settings</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link active" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -66,82 +80,45 @@
         </div>
     </section>
 
-    <script src="js/seed-data.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        const subjects = [
-            'Mathematics', 'English', 'Physics', 'Chemistry', 'Biology',
-            'History', 'Geography', 'Commerce', 'Accounting', 'ICT',
-            'Agriculture', 'Literature', 'Religion', 'Citizenship', 'Additional Mathematics'
-        ];
-
-        function loadTeachers() {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const teachers = users.filter(u => u.role === 'teacher');
-
-            document.getElementById('teacherList').innerHTML = teachers.map(t => `
-                <div class="teacher-item">
-                    <h3>${t.name}</h3>
-                    <p style="color: #6b7280;">${t.email}</p>
-                    
-                    <div class="assigned-subjects">
-                        <strong>Currently Assigned:</strong> ${(t.subjects || []).join(', ') || 'None'}
-                    </div>
-
+        Store.ready(() => {
+            document.getElementById('teacherList').innerHTML = Store.list('users').filter(u => u.role === 'teacher').map(teacher => `
+                <div class="teacher-item" id="teacher-${teacher.id}">
+                    <h3>${esc(teacher.name)}</h3>
+                    <p style="color: #6b7280;">${esc(teacher.email)}</p>
+                    <div class="assigned-subjects"><strong>Currently Assigned:</strong> <span class="current">${esc((teacher.subjects || []).join(', ') || 'None')}</span></div>
                     <div class="subject-checkboxes">
-                        ${subjects.map(s => `
+                        ${SUBJECTS.map(subject => `
                             <label class="subject-checkbox">
-                                <input type="checkbox" 
-                                    value="${s}" 
-                                    ${(t.subjects || []).includes(s) ? 'checked' : ''}
-                                    onchange="updateSubjects(${t.id}, this)">
-                                <span>${s}</span>
-                            </label>
-                        `).join('')}
+                                <input type="checkbox" value="${subject}" ${(teacher.subjects || []).includes(subject) ? 'checked' : ''}>
+                                <span>${subject}</span>
+                            </label>`).join('')}
                     </div>
-
-                    <button onclick="saveTeacherSubjects(${t.id})" class="btn btn-primary" style="margin-top: 15px;">
+                    <button onclick="saveTeacherSubjects('${teacher.id}')" class="btn btn-primary" style="margin-top: 15px;">
                         <i class="fas fa-save"></i> Save Subjects
                     </button>
                 </div>
-            `).join('');
-        }
+            `).join('') || '<p>No teachers yet</p>';
+        });
 
-        function updateSubjects(teacherId, checkbox) {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const teacher = users.find(u => u.id === teacherId);
-            
-            if (!teacher.subjects) teacher.subjects = [];
-            
-            if (checkbox.checked) {
-                if (!teacher.subjects.includes(checkbox.value)) {
-                    teacher.subjects.push(checkbox.value);
-                }
-            } else {
-                teacher.subjects = teacher.subjects.filter(s => s !== checkbox.value);
-            }
-        }
-
-        function saveTeacherSubjects(teacherId) {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const teacher = users.find(u => u.id === teacherId);
-            
-            if (!teacher.subjects || teacher.subjects.length < 3) {
-                alert('Please assign at least 3 subjects');
+        async function saveTeacherSubjects(teacherId) {
+            const card = document.getElementById(`teacher-${teacherId}`);
+            const subjects = [...card.querySelectorAll('input:checked')].map(box => box.value);
+            if (subjects.length < 3 || subjects.length > 5) {
+                alert(`Choose 3 to 5 subjects. You have chosen ${subjects.length}.`);
                 return;
             }
-            
-            if (teacher.subjects.length > 5) {
-                alert('Maximum 5 subjects allowed');
-                return;
+            const users = Store.list('users');
+            const teacher = users.find(u => u.id === teacherId);
+            teacher.subjects = subjects;
+            if (await reportSave(Store.save('users', users), `Subjects saved for ${teacher.name}!`)) {
+                card.querySelector('.current').textContent = subjects.join(', ');
             }
-
-            localStorage.setItem('users', JSON.stringify(users));
-            alert(`Subjects saved for ${teacher.name}!`);
-            loadTeachers();
         }
-
-        document.addEventListener('DOMContentLoaded', loadTeachers);
     </script>
 </body>
 </html>

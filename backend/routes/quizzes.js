@@ -1,37 +1,27 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Quiz = require('../models/Quiz');
 const auth = require('../middleware/auth');
+const { HttpError, handle, requireId } = require('../utils');
+const { loadFor, applyChange, presentContent } = require('../services/platform');
 
-// Get all quizzes
-router.get('/', async (req, res) => {
-  try {
-    const quizzes = await Quiz.find({ status: 'approved' }).populate('teacherId', 'name');
-    res.json(quizzes);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/', auth, handle(async (req, res) => {
+  res.json((await loadFor({ ...req.user, account: req.account })).quizzes);
+}));
 
-// Create quiz
-router.post('/', auth, async (req, res) => {
-  try {
-    const quiz = new Quiz({ ...req.body, teacherId: req.user.id });
-    await quiz.save();
-    res.status(201).json(quiz);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.post('/', auth, handle(async (req, res) => {
+  const id = String(new mongoose.Types.ObjectId());
+  await applyChange(req, { collection: 'quizzes', op: 'save', doc: { ...req.body, id } });
+  res.status(201).json(presentContent(await Quiz.findById(id).lean()));
+}));
 
-// Update quiz status
-router.put('/:id/status', auth, async (req, res) => {
-  try {
-    const quiz = await Quiz.findByIdAndUpdate(req.params.id, { status: req.body.status }, { new: true });
-    res.json(quiz);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+// Approve or reject
+router.put('/:id/status', auth, auth.requireRole('admin'), handle(async (req, res) => {
+  const quiz = await Quiz.findById(requireId(req.params.id)).lean();
+  if (!quiz) throw new HttpError(404, 'Quiz not found');
+  await applyChange(req, { collection: 'quizzes', op: 'save', doc: { id: req.params.id, status: req.body.status } });
+  res.json(presentContent(await Quiz.findById(req.params.id).lean()));
+}));
 
 module.exports = router;

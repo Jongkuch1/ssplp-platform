@@ -5,20 +5,38 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Content Management - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
-                <a href="dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                <a href="admin-dashboard.html">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu" id="navMenu"></div>
-            <button class="nav-toggle">
-                <i class="fas fa-bars"></i>
+            <div class="nav-menu" id="navMenu">
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link active" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
+            </div>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -55,6 +73,10 @@
                             <label>Description</label>
                             <textarea id="contentDescription" rows="4" placeholder="Brief description of the content"></textarea>
                         </div>
+                        <div class="form-group">
+                            <label for="contentFile">File (up to 3 MB)</label>
+                            <input type="file" id="contentFile" accept=".pdf,.doc,.docx,.ppt,.pptx,.txt,.mp3,.m4a,.wav,.ogg,.mp4,.webm,.png,.jpg,.jpeg" required>
+                        </div>
                         <button type="submit" class="btn btn-primary btn-block">
                             <i class="fas fa-upload"></i> Upload Content
                         </button>
@@ -62,14 +84,75 @@
                 </div>
 
                 <div class="card">
-                    <h2><i class="fas fa-list"></i> My Content</h2>
+                    <h2><i class="fas fa-list"></i> All Files</h2>
                     <div id="contentList"></div>
                 </div>
             </div>
         </div>
     </section>
 
-    <script src="js/app.js"></script>
-    <script src="js/content-management.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
+    <script>
+        const MAX_MB = 3;
+        fillSubjects('contentSubject');
+
+        Store.live(() => {
+            document.getElementById('contentList').innerHTML = Store.list('resources').map(r => `
+                <div class="content-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e5e7eb;">
+                    <div>
+                        <strong>${esc(r.title)}</strong>
+                        <p style="margin: 5px 0; color: #64748b;">${esc(r.subject)} • ${esc(r.type)} • ${nameOf(r.teacherId, 'Unknown')} • ${statusLabel(r.status)}</p>
+                        <small>${formatDate(r.uploadedAt)}</small>
+                    </div>
+                    <div style="display: flex; gap: 5px;">
+                        <button class="btn btn-sm btn-primary" onclick="Store.openResource('${r.id}').catch(e => alert(e.message))">Open</button>
+                        <button class="btn btn-sm" aria-label="Delete ${esc(r.title)}" onclick="deleteContent('${r.id}')" style="background: #ef4444; color: white;"><i class="fas fa-trash"></i></button>
+                    </div>
+                </div>
+            `).join('') || '<p style="color: #64748b;">No content uploaded yet</p>';
+        });
+
+        const readFile = file => new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error('The file could not be read.'));
+            reader.readAsDataURL(file);
+        });
+
+        document.getElementById('uploadForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+            const value = id => document.getElementById(id).value.trim();
+            const file = document.getElementById('contentFile').files[0];
+            if (file.size > MAX_MB * 1048576) {
+                alert(`This file is ${(file.size / 1048576).toFixed(1)} MB. The limit is ${MAX_MB} MB.`);
+                return;
+            }
+            const button = form.querySelector('[type=submit]');
+            button.disabled = true;
+            try {
+                await API.uploadResource({
+                    subject: value('contentSubject'), title: value('contentTitle'), type: value('contentType'),
+                    description: value('contentDescription'), fileName: file.name, fileData: await readFile(file)
+                });
+                form.reset();
+                alert('Content uploaded successfully!');
+                Store.refresh().catch(() => {});
+            } catch (error) {
+                alert(error.message);
+            } finally {
+                button.disabled = false;
+            }
+        });
+
+        async function deleteContent(id) {
+            if (!confirm('Delete this content?')) return;
+            await reportSave(Store.save('resources', Store.list('resources').filter(r => r.id !== id)));
+            Store.refresh().catch(() => {});
+        }
+    </script>
 </body>
 </html>

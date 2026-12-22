@@ -1,9 +1,9 @@
 ### Variables
 @baseUrl = http://localhost:5000
-@token = eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VySWQiOiI5MzgxY2Y5MS03YTQzLTRmZDctOGExMi0xODdjMGUxZGQ0NDMiLCJpYXQiOjE3NjIwODA4OTIsImV4cCI6MTc2MjY4NTY5Mn0.5NjIp4K4QuiPAdvYAmHrQWOW429Tqfdtk-Pww6RnCcU
+@token = {{login.response.body.token}}
 
 ### 1. Health Check
-GET {{baseUrl}}/health
+GET {{baseUrl}}/api/health
 
 ### 2. Register User
 POST {{baseUrl}}/api/auth/register
@@ -13,7 +13,8 @@ Content-Type: application/json
   "email": "newuser@example.com",
   "password": "password123",
   "name": "New User",
-  "userType": "therapy_seeker"
+  "role": "student",
+  "grade": "10"
 }
 
 ### 3. Login
@@ -22,28 +23,18 @@ POST {{baseUrl}}/api/auth/login
 Content-Type: application/json
 
 {
-  "email": "user@mindconnect.com",
+  "email": "student@ssplp.org",
   "password": "password123"
 }
 
-### 4. Get Profile (requires token)
-GET {{baseUrl}}/api/auth/profile
+### 4. Everything this person can see (run Login first)
+GET {{baseUrl}}/api/sync
 Authorization: Bearer {{token}}
 
-### 5. Get Chat Rooms
-GET {{baseUrl}}/api/chat/rooms
+### 5. Courses
+GET {{baseUrl}}/api/courses
 Authorization: Bearer {{token}}
 
-### 6. Get Therapists
-GET {{baseUrl}}/api/appointments/therapists
+### 6. Quizzes
+GET {{baseUrl}}/api/quizzes
 Authorization: Bearer {{token}}
-
-### 7. AI Chat
-POST {{baseUrl}}/api/ai/chat
-Authorization: Bearer {{token}}
-Content-Type: application/json
-
-{
-  "message": "I'm feeling anxious",
-  "conversationHistory": []
-}

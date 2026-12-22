@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Assignment Builder - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/teacher-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,19 +14,32 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="teacher-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="teacher-dashboard.html" class="nav-link">Home</a>
-                <a href="teacher-courses.html" class="nav-link">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link active">Assignments</a>
-                <a href="teacher-students.html" class="nav-link">Students</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link">Analytics</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link active" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -44,16 +58,11 @@
                         <label>Subject *</label>
                         <select id="assignmentSubject" required>
                             <option value="">Select subject</option>
-                            <option value="Mathematics">Mathematics</option>
-                            <option value="English">English</option>
-                            <option value="Physics">Physics</option>
-                            <option value="Chemistry">Chemistry</option>
-                            <option value="Biology">Biology</option>
                         </select>
                     </div>
 
                     <div class="form-group">
-                        <label>Instructions</label>
+                        <label>Instructions *</label>
                         <textarea id="assignmentInstructions" rows="4" required></textarea>
                     </div>
 
@@ -82,77 +91,58 @@
         </div>
     </section>
 
-    <script src="js/universal.js"></script>
-    <script src="js/teacher-features.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        // Check if user is teacher
-        const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-        if (!currentUser.email || currentUser.role !== 'teacher') {
-            alert('Only teachers can create assignments');
-            window.location.href = currentUser.role === 'student' ? 'student-dashboard.html' : 'login.html';
-        }
-        
-        let questionCount = 0;
+        fillSubjects('assignmentSubject');
 
         function addQuestion() {
-            questionCount++;
-            const container = document.getElementById('questionsContainer');
-            const questionDiv = document.createElement('div');
-            questionDiv.className = 'question-item';
-            questionDiv.innerHTML = `
+            const item = document.createElement('div');
+            item.className = 'question-item';
+            item.innerHTML = `
                 <div class="question-header">
-                    <h4>Question ${questionCount}</h4>
-                    <button type="button" class="btn-icon" onclick="this.parentElement.parentElement.remove()">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <h4></h4>
+                    <button type="button" class="btn-icon" aria-label="Remove question"><i class="fas fa-trash"></i></button>
                 </div>
-                <div class="form-group">
-                    <input type="text" placeholder="Question text" class="question-text" required>
-                </div>
+                <div class="form-group"><textarea placeholder="Question text" class="question-text" rows="2" required></textarea></div>
                 <div class="form-group">
                     <select class="question-type">
-                        <option value="text">Text Answer</option>
-                        <option value="multiple">Multiple Choice</option>
+                        <option value="text">Short answer</option>
                         <option value="essay">Essay</option>
                     </select>
                 </div>
-                <div class="form-group">
-                    <input type="number" placeholder="Points" class="question-points" min="1" value="10" required>
-                </div>
-            `;
-            container.appendChild(questionDiv);
+                <div class="form-group"><input type="number" placeholder="Points" class="question-points" min="1" value="10" required></div>`;
+            item.querySelector('button').addEventListener('click', () => {
+                item.remove();
+                numberQuestions();
+            });
+            document.getElementById('questionsContainer').appendChild(item);
+            numberQuestions();
         }
 
-        document.getElementById('assignmentForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const questions = Array.from(document.querySelectorAll('.question-item')).map(q => ({
-                text: q.querySelector('.question-text').value,
-                type: q.querySelector('.question-type').value,
-                points: parseInt(q.querySelector('.question-points').value)
-            }));
+        function numberQuestions() {
+            document.querySelectorAll('.question-item h4').forEach((title, i) => { title.textContent = `Question ${i + 1}`; });
+        }
 
-            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
-            const newAssignment = {
-                id: Date.now(),
-                teacherId: user.id,
-                title: document.getElementById('assignmentTitle').value,
-                subject: document.getElementById('assignmentSubject').value,
-                instructions: document.getElementById('assignmentInstructions').value,
-                dueDate: document.getElementById('assignmentDueDate').value,
-                totalPoints: parseInt(document.getElementById('assignmentPoints').value),
-                questions,
-                createdAt: new Date().toISOString(),
-                status: 'active'
+        document.getElementById('assignmentForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const value = id => document.getElementById(id).value.trim();
+            const assignment = {
+                id: newId(), teacherId: Store.user().id, title: value('assignmentTitle'), subject: value('assignmentSubject'),
+                instructions: value('assignmentInstructions'), dueDate: new Date(value('assignmentDueDate')).toISOString(),
+                totalPoints: Number(value('assignmentPoints')),
+                questions: [...document.querySelectorAll('.question-item')].map(q => ({
+                    text: q.querySelector('.question-text').value.trim(),
+                    type: q.querySelector('.question-type').value,
+                    points: Number(q.querySelector('.question-points').value)
+                })),
+                createdAt: new Date().toISOString(), status: 'pending'
             };
-            
-            assignments.push(newAssignment);
-            localStorage.setItem('assignments', JSON.stringify(assignments));
-            
-            alert('Assignment created successfully!');
-            window.location.href = 'teacher-assignments.html';
+            const saved = await reportSave(Store.save('assignments', [...Store.list('assignments'), assignment]),
+                'Assignment created. Students will see it once an administrator approves it.');
+            if (saved) location.href = 'teacher-assignments.html';
         });
 
         addQuestion();

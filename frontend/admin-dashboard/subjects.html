@@ -3,11 +3,84 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Subjects - Admin Dashboard</title>
+    <title>Subjects - Student Dashboard</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
-    <h1>Admin Subjects Management</h1>
-    <a href="admin-dashboard.html">← Back to Dashboard</a>
+    <nav class="navbar">
+        <div class="container">
+            <div class="nav-brand">
+                <a href="admin-dashboard.html">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
+                    <span>SSPLP</span>
+                </a>
+            </div>
+            <div class="nav-menu" id="navMenu">
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
+            </div>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
+        </div>
+    </nav>
+
+    <section class="dashboard">
+        <div class="container">
+            <h1 >Subjects</h1>
+            <p>Browse and study all subjects</p>
+            
+            <div class="subjects-grid" id="subjectsGrid" style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 20px;"></div>
+        </div>
+    </section>
+
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
+    <script>
+        const TOPICS = {
+            'Mathematics': 'Algebra, Geometry, Calculus', 'English': 'Grammar, Reading, Writing',
+            'Physics': 'Mechanics, Electricity, Waves', 'Chemistry': 'Organic, Inorganic, Physical',
+            'Biology': 'Cell Biology, Genetics, Ecology', 'Agriculture': 'Crops, Livestock, Soil',
+            'Additional Mathematics': 'Functions, Vectors, Calculus', 'ICT': 'Computers, Internet, Programming',
+            'History': 'South Sudan, Africa, The World', 'Geography': 'Maps, Climate, People',
+            'Commerce': 'Trade, Banking, Business', 'Accounting': 'Bookkeeping, Ledgers, Final Accounts',
+            'Literature': 'Novels, Poetry, Drama', 'CRE': 'Christian Religious Education',
+            'Citizenship': 'Rights, Government, Community'
+        };
+        const COLOURS = ['#6d28d9', '#10b981', '#ef4444', '#f59e0b', '#8b5cf6'];
+
+        Store.live(() => {
+            const courses = Store.list('courses');
+            document.getElementById('subjectsGrid').innerHTML = SUBJECTS.map((subject, i) => {
+                const count = courses.filter(c => c.subject === subject).length;
+                return `
+                    <div class="card" style="text-align: center; display: flex; flex-direction: column; align-items: center;">
+                        <i class="fas ${subjectIcon(subject)}" style="font-size: 48px; color: ${COLOURS[i % COLOURS.length]}; margin-bottom: 15px;"></i>
+                        <h3 style="margin: 10px 0;">${subject}</h3>
+                        <p style="margin: 10px 0; flex-grow: 1;">${TOPICS[subject]}</p>
+                        <small style="color: #6b7280;">${count} ${count === 1 ? 'course' : 'courses'}</small>
+                        <a href="subject-detail.html?subject=${encodeURIComponent(subject)}" class="btn btn-primary" style="margin-top: 10px;">View Lessons</a>
+                    </div>`;
+            }).join('');
+        });
+    </script>
 </body>
 </html>

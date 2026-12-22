@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>My Assignments - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -16,28 +18,29 @@
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
+            <div class="nav-menu" id="navMenu">
                 <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
                 <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
                 <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
                 <a href="student-assignments.html" class="nav-link active" data-i18n="assignments">Assignments</a>
+                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
                 <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
                 <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
                 <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary">
-                    <i class="fas fa-user"></i>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
                 <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -47,7 +50,7 @@
             <h1><i class="fas fa-tasks"></i> <span data-i18n="myAssignments">My Assignments</span></h1>
             <p data-i18n="viewSubmitAssignments">View and submit your assignments</p>
 
-            <div class="stats-grid" style="grid-template-columns: repeat(3, 1fr);">
+            <div class="stats-grid" >
                 <div class="stat-card">
                     <i class="fas fa-clock"></i>
                     <h3 id="pendingCount">0</h3>
@@ -72,102 +75,94 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
-    <script src="js/seed-data.js"></script>
     <script src="js/core/app.js"></script>
-    <script src="js/load-profile.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            
-            if (user.profilePicture) {
-                document.getElementById('navProfilePic').src = user.profilePicture;
-            }
-            
-            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]')
-                .filter(a => a.status === 'active');
-            const submissions = JSON.parse(localStorage.getItem('submissions') || '[]');
-            const mySubmissions = submissions.filter(s => s.studentId === user.id);
-            
-            // Calculate stats
-            const pending = assignments.filter(a => !mySubmissions.find(s => s.assignmentId === a.id) && new Date(a.dueDate) > new Date());
-            const submitted = mySubmissions.filter(s => s.status === 'submitted');
-            const graded = mySubmissions.filter(s => s.status === 'graded');
-            
-            document.getElementById('pendingCount').textContent = pending.length;
-            document.getElementById('submittedCount').textContent = submitted.length;
-            document.getElementById('gradedCount').textContent = graded.length;
-            
-            // Display assignments
-            const container = document.getElementById('assignmentsList');
-            console.log('Total assignments in system:', assignments.length);
-            console.log('My submissions:', mySubmissions.length);
-            
-            if (assignments.length === 0) {
-                container.innerHTML = '<p data-i18n="noAssignmentsAvailable">No assignments available yet. Your teacher will post assignments here.</p>';
-            } else {
-                container.innerHTML = assignments.map(assignment => {
-                    const submission = mySubmissions.find(s => s.assignmentId === assignment.id);
-                    const dueDate = new Date(assignment.dueDate);
-                    const isPast = dueDate < new Date();
-                    const status = submission ? (submission.status === 'graded' ? 'Graded' : 'Submitted') : (isPast ? 'Overdue' : 'Pending');
-                    const statusColor = submission ? (submission.status === 'graded' ? '#10b981' : '#f59e0b') : (isPast ? '#ef4444' : '#6b7280');
-                    
-                    return `
-                        <div class="activity-item" style="margin-bottom: 15px;">
-                            <i class="fas fa-file-alt" style="color: ${statusColor};"></i>
-                            <div style="flex: 1;">
-                                <strong>${assignment.title}</strong>
-                                <p style="color: #6b7280; margin: 5px 0 0 0;">
-                                    ${assignment.subject} • Due: ${dueDate.toLocaleDateString()} • ${assignment.totalPoints} points
-                                    ${submission && submission.grade ? ` • Grade: ${submission.grade}/${assignment.totalPoints}` : ''}
-                                </p>
-                            </div>
-                            <span style="padding: 5px 15px; background: ${statusColor}; color: white; border-radius: 20px; font-size: 14px; margin-right: 10px;">
-                                ${status}
-                            </span>
-                            ${!submission && !isPast ? `<button class="btn btn-primary btn-sm" onclick="submitAssignment(${assignment.id})">Submit</button>` : ''}
-                            ${submission ? `<button class="btn btn-secondary btn-sm" onclick="viewSubmission(${assignment.id})">View</button>` : ''}
+        Store.live(() => {
+            const assignments = Store.list('assignments').sort((a, b) => new Date(a.dueDate) - new Date(b.dueDate));
+            const submissions = Store.list('submissions');
+            const now = new Date();
+            const submissionFor = a => submissions.find(s => s.assignmentId === a.id);
+
+            document.getElementById('pendingCount').textContent =
+                assignments.filter(a => !submissionFor(a) && new Date(a.dueDate) > now).length;
+            document.getElementById('submittedCount').textContent = submissions.filter(s => s.status === 'submitted').length;
+            document.getElementById('gradedCount').textContent = submissions.filter(s => s.status === 'graded').length;
+
+            document.getElementById('assignmentsList').innerHTML = assignments.map(assignment => {
+                const submission = submissionFor(assignment);
+                const late = new Date(assignment.dueDate) < now;
+                const [status, colour] = submission
+                    ? (submission.status === 'graded' ? ['Graded', '#10b981'] : ['Submitted', '#f59e0b'])
+                    : (late ? ['Overdue', '#ef4444'] : ['Pending', '#6b7280']);
+                return `
+                    <div class="activity-item" style="margin-bottom: 15px; flex-wrap: wrap;">
+                        <i class="fas fa-file-alt" style="color: ${colour};"></i>
+                        <div style="flex: 1; min-width: 200px;">
+                            <strong>${esc(assignment.title)}</strong>
+                            <p style="color: #6b7280; margin: 5px 0 0 0;">
+                                ${esc(assignment.subject)} • Due: ${formatDateTime(assignment.dueDate)} • ${assignment.totalPoints} points
+                                ${submission?.status === 'graded' ? ` • Grade: ${submission.grade}/${assignment.totalPoints}` : ''}
+                            </p>
                         </div>
-                    `;
-                }).join('');
-            }
-            
+                        <span style="padding: 5px 15px; background: ${colour}; color: white; border-radius: 20px; font-size: 14px; margin-right: 10px;">${status}</span>
+                        ${submission
+                            ? `<button class="btn btn-secondary btn-sm" onclick="viewSubmission('${assignment.id}')">View</button>`
+                            : `<button class="btn btn-primary btn-sm" onclick="openAssignment('${assignment.id}')">${late ? 'Submit late' : 'Submit'}</button>`}
+                    </div>`;
+            }).join('') || '<p data-i18n="noAssignmentsAvailable">No assignments available yet. Your teacher will post assignments here.</p>';
             translatePage();
         });
-        
-        function submitAssignment(assignmentId) {
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const assignment = JSON.parse(localStorage.getItem('assignments') || '[]').find(a => a.id === assignmentId);
-            
+
+        const details = assignment => `
+            <p style="white-space: pre-wrap;">${esc(assignment.instructions || assignment.description)}</p>
+            <ol style="margin: 15px 0 15px 20px;">
+                ${(assignment.questions || []).map(q => `<li style="margin-bottom: 8px;">${esc(questionText(q))}${q.points ? ` <small>(${Number(q.points)} points)</small>` : ''}</li>`).join('')}
+            </ol>`;
+
+        function openAssignment(assignmentId) {
+            const assignment = Store.list('assignments').find(a => a.id === assignmentId);
             if (!assignment) return;
-            
-            const answer = prompt(`Submit your work for: ${assignment.title}\n\nEnter your answer:`);
-            if (!answer) return;
-            
-            const submissions = JSON.parse(localStorage.getItem('submissions') || '[]');
-            submissions.push({
-                id: Date.now(),
-                assignmentId,
-                studentId: user.id,
-                answer,
-                submittedAt: new Date().toISOString(),
-                status: 'submitted'
+            const dialog = openDialog(assignment.title, `
+                ${details(assignment)}
+                <form>
+                    <label for="answer">Your answer</label>
+                    <textarea id="answer" rows="10" required style="width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 8px; font: inherit;"></textarea>
+                    <button type="submit" class="btn btn-primary" style="margin-top: 10px;">Submit</button>
+                </form>`);
+
+            // Unfinished work survives closing the box or the page.
+            const draftKey = `draft:${assignmentId}`;
+            const answer = dialog.querySelector('#answer');
+            answer.value = localStorage.getItem(draftKey) || '';
+            answer.addEventListener('input', () => localStorage.setItem(draftKey, answer.value));
+
+            dialog.querySelector('form').addEventListener('submit', async e => {
+                e.preventDefault();
+                if (!answer.value.trim()) return;
+                e.target.querySelector('button').disabled = true;
+                const submission = {
+                    id: newId(), assignmentId, studentId: Store.user().id, answer: answer.value.trim(),
+                    submittedAt: new Date().toISOString(), status: 'submitted'
+                };
+                const sent = await reportSave(Store.save('submissions', [...Store.list('submissions'), submission]), 'Assignment submitted successfully!');
+                if (sent) localStorage.removeItem(draftKey);
+                location.reload();
             });
-            
-            localStorage.setItem('submissions', JSON.stringify(submissions));
-            alert('Assignment submitted successfully!');
-            location.reload();
         }
-        
+
         function viewSubmission(assignmentId) {
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const submission = JSON.parse(localStorage.getItem('submissions') || '[]')
-                .find(s => s.assignmentId === assignmentId && s.studentId === user.id);
-            
-            if (submission) {
-                alert(`Your submission:\n\n${submission.answer}\n\nStatus: ${submission.status}\n${submission.grade ? `Grade: ${submission.grade}` : 'Not graded yet'}`);
-            }
+            const assignment = Store.list('assignments').find(a => a.id === assignmentId);
+            const submission = Store.list('submissions').find(s => s.assignmentId === assignmentId);
+            openDialog(assignment.title, `
+                ${details(assignment)}
+                <h3>Your answer</h3>
+                <p style="white-space: pre-wrap;">${esc(submission.answer)}</p>
+                <h3 style="margin-top: 15px;">Result</h3>
+                <p>${submission.status === 'graded' ? `Grade: <strong>${submission.grade}/${assignment.totalPoints}</strong>` : 'Not graded yet'}</p>
+                ${submission.comments ? `<p style="white-space: pre-wrap;"><strong>Teacher's comments:</strong> ${esc(submission.comments)}</p>` : ''}`);
         }
     </script>
 </body>

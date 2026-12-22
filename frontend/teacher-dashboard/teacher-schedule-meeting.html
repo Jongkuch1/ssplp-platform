@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Schedule Meeting - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/teacher-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -69,27 +70,27 @@
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="teacher-dashboard.html" class="nav-link">Home</a>
-                <a href="teacher-courses.html" class="nav-link">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link">Assignments</a>
-                <a href="teacher-students.html" class="nav-link">Students</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link">Analytics</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary" id="profileBtn">
-                    <i class="fas fa-user"></i>
-                    <span>Profile</span>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
                 </a>
-                <button id="logoutBtn" class="btn-signin">Logout</button>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -110,14 +111,12 @@
                         <label>Subject</label>
                         <select id="meetingSubject" required>
                             <option value="">Choose subject</option>
-                            <option value="Mathematics">Mathematics</option>
-                            <option value="English">English</option>
-                            <option value="Physics">Physics</option>
-                            <option value="Chemistry">Chemistry</option>
-                            <option value="Biology">Biology</option>
-                            <option value="History">History</option>
-                            <option value="Geography">Geography</option>
                         </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="meetingLink">Meeting Link</label>
+                        <input type="url" id="meetingLink" pattern="https://.+" title="A link that starts with https://" placeholder="Your Google Meet or Zoom link, https://..." required>
                     </div>
 
                     <div class="form-group">
@@ -173,159 +172,106 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
-    <script src="js/seed-data.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        // Load students
-        function loadStudents() {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const students = users.filter(u => u.role === 'student');
-            
-            const container = document.getElementById('studentList');
-            container.innerHTML = students.map(s => `
+        fillSubjects('meetingSubject');
+
+        Store.ready(() => {
+            document.getElementById('studentList').innerHTML = Store.list('users').filter(u => u.role === 'student').map(s => `
                 <label class="student-checkbox">
-                    <input type="checkbox" class="student-check" value="${s.id}" data-name="${s.name}">
+                    <input type="checkbox" class="student-check" value="${s.id}" data-name="${esc(s.name)}">
                     <div class="student-info">
-                        <span class="student-name">${s.name}</span>
-                        <span class="student-grade">Grade ${s.grade || 'N/A'}</span>
+                        <span class="student-name">${esc(s.name)}</span>
+                        <span class="student-grade">Grade ${esc(s.grade || 'N/A')}</span>
                     </div>
                 </label>
             `).join('') || '<p>No students found</p>';
+        });
+        Store.live(showMeetings);
 
-            updateSelectedCount();
+        const studentBoxes = () => [...document.querySelectorAll('.student-check')];
+
+        function showCount() {
+            const count = studentBoxes().filter(box => box.checked).length;
+            document.getElementById('selectedCount').textContent = `${count} student${count === 1 ? '' : 's'} selected`;
         }
 
-        // Select all functionality
-        document.getElementById('selectAll').addEventListener('change', function() {
-            const checkboxes = document.querySelectorAll('.student-check');
-            checkboxes.forEach(cb => cb.checked = this.checked);
-            updateSelectedCount();
+        document.getElementById('selectAll').addEventListener('change', e => {
+            studentBoxes().forEach(box => { box.checked = e.target.checked; });
+            showCount();
         });
+        document.getElementById('studentList').addEventListener('change', showCount);
 
-        // Update selected count
-        function updateSelectedCount() {
-            const selected = document.querySelectorAll('.student-check:checked').length;
-            document.getElementById('selectedCount').textContent = `${selected} student${selected !== 1 ? 's' : ''} selected`;
-        }
-
-        document.addEventListener('change', function(e) {
-            if (e.target.classList.contains('student-check')) {
-                updateSelectedCount();
-            }
-        });
-
-        // Schedule meeting
-        document.getElementById('scheduleMeetingForm').addEventListener('submit', function(e) {
+        document.getElementById('scheduleMeetingForm').addEventListener('submit', async e => {
             e.preventDefault();
+            const form = e.target;
+            const value = id => document.getElementById(id).value.trim();
+            const students = studentBoxes().filter(box => box.checked).map(box => ({ id: box.value, name: box.dataset.name }));
+            const when = new Date(value('meetingDateTime'));
+            if (!students.length) return alert('Please select at least one student');
+            if (value('meetingType') === 'individual' && students.length > 1) return alert('An individual session is for one student. Choose Group Session to invite more.');
+            if (when < new Date()) return alert('Choose a time in the future.');
 
-            const selectedStudents = Array.from(document.querySelectorAll('.student-check:checked'))
-                .map(cb => ({ id: cb.value, name: cb.dataset.name }));
-
-            if (selectedStudents.length === 0) {
-                alert('Please select at least one student');
-                return;
-            }
-
-            const teacher = JSON.parse(localStorage.getItem('currentUser') || '{}');
+            const user = Store.user();
             const meeting = {
-                id: Date.now(),
-                teacherId: teacher.id,
-                teacherName: teacher.name,
-                title: document.getElementById('meetingTitle').value,
-                subject: document.getElementById('meetingSubject').value,
-                datetime: document.getElementById('meetingDateTime').value,
-                duration: document.getElementById('meetingDuration').value,
-                type: document.getElementById('meetingType').value,
-                description: document.getElementById('meetingDescription').value,
-                students: selectedStudents,
-                meetLink: 'https://meet.google.com/zce-wnss-vvr',
-                status: 'scheduled',
-                createdAt: new Date().toISOString()
+                id: newId(), teacherId: user.id, teacherName: user.name, title: value('meetingTitle'), subject: value('meetingSubject'),
+                datetime: when.toISOString(), duration: Number(value('meetingDuration')), type: value('meetingType'),
+                description: value('meetingDescription'), students, meetLink: value('meetingLink'), status: 'scheduled'
             };
-
-            // Save meeting
-            let meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]');
-            meetings.push(meeting);
-            localStorage.setItem('scheduledMeetings', JSON.stringify(meetings));
-
-            // Create bookings for each student
-            let bookings = JSON.parse(localStorage.getItem('bookings') || '[]');
-            const allUsers = JSON.parse(localStorage.getItem('users') || '[]');
-            selectedStudents.forEach(student => {
-                const studentUser = allUsers.find(u => u.id == student.id);
-                bookings.push({
-                    id: Date.now() + Math.random(),
-                    studentId: student.id,
-                    studentName: student.name,
-                    studentEmail: studentUser ? studentUser.email : '',
-                    teacherId: teacher.id,
-                    teacherName: teacher.name,
-                    subject: meeting.subject,
-                    datetime: meeting.datetime,
-                    type: meeting.type,
-                    meetLink: meeting.meetLink,
-                    status: 'scheduled',
-                    title: meeting.title,
-                    description: meeting.description
-                });
-            });
-            localStorage.setItem('bookings', JSON.stringify(bookings));
-            console.log('Bookings created:', bookings);
-
-            alert(`Meeting scheduled successfully with ${selectedStudents.length} student(s)!`);
-            this.reset();
-            loadStudents();
-            loadScheduledMeetings();
+            const saved = await reportSave(Store.save('scheduledMeetings', [...Store.list('scheduledMeetings'), meeting]),
+                `Meeting scheduled with ${students.length} student(s).`);
+            if (saved) {
+                form.reset();
+                showCount();
+            }
+            showMeetings();
         });
 
-        // Load scheduled meetings
-        function loadScheduledMeetings() {
-            const teacher = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]')
-                .filter(m => m.teacherId === teacher.id)
-                .sort((a, b) => new Date(a.datetime) - new Date(b.datetime));
-
-            const container = document.getElementById('scheduledMeetings');
-            container.innerHTML = meetings.length ? meetings.map(m => `
-                <div class="meeting-card" style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
-                    <div style="display: flex; justify-content: space-between; align-items: start;">
+        function showMeetings() {
+            const meetings = Store.list('scheduledMeetings').filter(m => m.status !== 'cancelled' && isUpcoming(m)).sort(byTime);
+            document.getElementById('scheduledMeetings').innerHTML = meetings.map(m => `
+                <div class="meeting-card" style="border: 1px solid ${m.status === 'requested' ? '#f59e0b' : '#e5e7eb'}; border-radius: 8px; padding: 15px; margin-bottom: 15px;">
+                    <div style="display: flex; flex-wrap: wrap; justify-content: space-between; align-items: start; gap: 10px;">
                         <div>
-                            <h3 style="margin: 0 0 5px 0;">${m.title}</h3>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-book"></i> ${m.subject}</p>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-clock"></i> ${new Date(m.datetime).toLocaleString()}</p>
-                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-users"></i> ${m.students.length} student(s): ${m.students.map(s => s.name).join(', ')}</p>
-                            ${m.description ? `<p style="margin: 10px 0 0 0;">${m.description}</p>` : ''}
+                            <h3 style="margin: 0 0 5px 0;">${esc(m.title)}</h3>
+                            ${m.status === 'requested' ? '<p style="color: #b45309; margin: 5px 0;">A student asked for this session</p>' : ''}
+                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-book"></i> ${esc(m.subject)}</p>
+                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-clock"></i> ${formatDateTime(m.datetime)}</p>
+                            <p style="color: #6b7280; margin: 5px 0;"><i class="fas fa-users"></i> ${m.students.length} student(s): ${esc(m.students.map(s => s.name).join(', '))}</p>
+                            ${m.description ? `<p style="margin: 10px 0 0 0;">${esc(m.description)}</p>` : ''}
                         </div>
-                        <div>
-                            <a href="${m.meetLink}" target="_blank" class="btn btn-primary" style="white-space: nowrap;">
-                                <i class="fas fa-video"></i> Join
-                            </a>
-                            <button onclick="cancelMeeting(${m.id})" class="btn btn-secondary" style="margin-top: 5px;">
-                                <i class="fas fa-times"></i> Cancel
-                            </button>
+                        <div style="display: grid; gap: 5px;">
+                            ${m.status === 'requested'
+                                ? `<button onclick="confirmMeeting('${m.id}')" class="btn btn-primary"><i class="fas fa-check"></i> Confirm</button>`
+                                : joinButton(m)}
+                            <button onclick="cancelMeeting('${m.id}')" class="btn btn-secondary"><i class="fas fa-times"></i> ${m.status === 'requested' ? 'Decline' : 'Cancel'}</button>
                         </div>
                     </div>
                 </div>
-            `).join('') : '<p>No scheduled meetings</p>';
+            `).join('') || '<p>No scheduled meetings</p>';
         }
 
-        // Cancel meeting
-        function cancelMeeting(meetingId) {
-            if (!confirm('Cancel this meeting?')) return;
-
-            let meetings = JSON.parse(localStorage.getItem('scheduledMeetings') || '[]');
-            meetings = meetings.filter(m => m.id !== meetingId);
-            localStorage.setItem('scheduledMeetings', JSON.stringify(meetings));
-
-            loadScheduledMeetings();
-            alert('Meeting cancelled');
+        async function changeMeeting(id, changes, done) {
+            const meetings = Store.list('scheduledMeetings').map(m => (m.id === id ? { ...m, ...changes } : m));
+            await reportSave(Store.save('scheduledMeetings', meetings), done);
+            showMeetings();
         }
 
-        document.addEventListener('DOMContentLoaded', () => {
-            loadStudents();
-            loadScheduledMeetings();
-        });
+        function confirmMeeting(id) {
+            const meetLink = prompt('Paste the meeting link students will use (it starts with https://):');
+            if (meetLink === null) return;
+            if (!/^https:\/\/\S+$/.test(meetLink.trim())) return alert('The link must start with https://');
+            changeMeeting(id, { status: 'scheduled', meetLink: meetLink.trim() }, 'Session confirmed.');
+        }
+
+        function cancelMeeting(id) {
+            if (confirm('Cancel this meeting? It will be removed for the students too.')) {
+                changeMeeting(id, { status: 'cancelled' }, 'Meeting cancelled.');
+            }
+        }
     </script>
 </body>
 </html>

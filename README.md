@@ -82,7 +82,7 @@ SSPLP is a comprehensive educational platform featuring:
 - HTML5, CSS3, JavaScript (Vanilla)
 - Progressive Web App (PWA)
 - Service Worker for offline support
-- localStorage for client-side persistence
+- localStorage keeps a copy of the data for offline use
 
 ### Backend
 - Node.js v18+
@@ -93,7 +93,7 @@ SSPLP is a comprehensive educational platform featuring:
 
 ### Database
 - MongoDB Atlas (Cloud)
-- 10 Collections (Users, Courses, Quizzes, Assignments, Meetings, Messages, etc.)
+- Collections for users, courses, quizzes, assignments, submissions, meetings, messages, resources and more
 
 ---
 
@@ -176,10 +176,14 @@ JWT_SECRET=your_jwt_secret
 NODE_ENV=development
 ```
 
-**Optional:** To use your own MongoDB:
-1. Create a free cluster on [MongoDB Atlas](https://cloud.mongodb.com)
-2. Get your connection string
-3. Replace `MONGODB_URI` in `.env`
+The server needs a MongoDB database. Either:
+- create a free cluster on [MongoDB Atlas](https://cloud.mongodb.com) and put its connection string in `MONGODB_URI`, or
+- install MongoDB on your computer and use `mongodb://127.0.0.1:27017/ssplp`.
+
+For `JWT_SECRET`, use a long random value:
+```bash
+node -e "console.log(require('crypto').randomBytes(64).toString('hex'))"
+```
 
 #### 2.4 Start Backend Server
 ```bash
@@ -200,50 +204,28 @@ npm start
 
 ---
 
-### Step 3: Frontend Setup
+### Step 3: Create the Demo Accounts
 
-#### 3.1 Open New Terminal Window
+In a **new terminal**, from the project root:
 
-Keep the backend running and open a **new terminal**.
-
-#### 3.2 Navigate to Frontend Folder
 ```bash
-# From project root
-cd frontend/student-dashboard
+cd backend
+node scripts/createDemoAccounts.js
 ```
 
-#### 3.3 Open in Browser
-
-**Option A: Using Live Server (Recommended)**
-1. Install [Live Server](https://marketplace.visualstudio.com/items?itemName=ritwickdey.LiveServer) extension in VS Code
-2. Right-click on `login.html`
-3. Select "Open with Live Server"
-4. Browser opens at `http://127.0.0.1:5500/login.html`
-
-**Option B: Direct File Open**
-1. Navigate to `frontend/student-dashboard/`
-2. Double-click `login.html`
-3. Opens in default browser
-
-**Option C: Using Python HTTP Server**
-```bash
-# In frontend/student-dashboard folder
-python -m http.server 8000
-# Open browser to http://localhost:8000/login.html
-```
+Running it again does not change accounts that already exist.
 
 ---
 
 ### Step 4: Test the Application
 
-#### 4.1 Open Browser Console
-- Press `F12` or right-click → "Inspect"
-- Go to "Console" tab
+#### 4.1 Open the Site
 
-#### 4.2 Check Backend Connection
-You should see one of these messages:
-- ✅ `Backend connected - Using real database` (Backend running)
-- ⚠️ `Backend offline - Using localStorage` (Backend not running)
+The server also serves the pages, so there is nothing else to start. Open **http://localhost:5000**.
+
+#### 4.2 Check the Server
+
+Open `http://localhost:5000/api/health`. It should say `"status": "OK"`.
 
 #### 4.3 Login with Demo Account
 
@@ -251,15 +233,15 @@ Use any of these accounts:
 
 **Student Account:**
 - Email: `student@ssplp.org`
-- Password: `123`
+- Password: `password123`
 
 **Teacher Account:**
 - Email: `teacher@ssplp.org`
-- Password: `123`
+- Password: `password123`
 
 **Admin Account:**
 - Email: `admin@ssplp.org`
-- Password: `123`
+- Password: `password123`
 
 #### 4.4 Test Features
 After logging in, test these features:
@@ -277,110 +259,50 @@ After logging in, test these features:
 
 The project has 3 separate dashboards:
 
-**Student Dashboard:**
-```
-frontend/student-dashboard/login.html
-```
-
-**Teacher Dashboard:**
-```
-frontend/teacher-dashboard/login.html
-```
-
-**Admin Dashboard:**
-```
-frontend/admin-dashboard/login.html
-```
+- **Student:** http://localhost:5000/student/login.html
+- **Teacher:** http://localhost:5000/teacher/login.html
+- **Admin:** http://localhost:5000/admin/login.html
 
 Each dashboard has its own complete set of features!
+
+### Step 6: Run the Tests
+
+The tests need a MongoDB server. They create their own database and delete it afterwards.
+
+```bash
+cd backend
+MONGODB_TEST_URI=mongodb://127.0.0.1:27017/ssplp-test npm test
+```
 
 ---
 
 ## 🌐 Production Deployment
 
-### Quick Deployment Guide
+One web service runs the whole platform: the API and all the pages. The database is on MongoDB Atlas.
 
-**Recommended Setup:**
-- Backend → Render ($7/month)
-- Frontend → Vercel (Free)
-- Database → MongoDB Atlas (Free)
+### Render
 
-**Total Cost:** $7/month
-
-### Deployment Steps
-
-#### Option 1: Render + Vercel (Recommended)
-
-**Step 1: Deploy Backend to Render**
-
-1. Push backend to GitHub:
-```bash
-cd backend
-git init
-git add .
-git commit -m "Backend deployment"
-git remote add origin https://github.com/Jongkuch1/ssplp-backend.git
-git push -u origin main
-```
-
-2. Go to [render.com](https://render.com)
-3. Click "New +" → "Web Service"
-4. Connect your GitHub repository
-5. Configure:
-   - Name: `ssplp-backend`
+1. In [Render](https://render.com), choose "New +", then "Web Service", and connect this repository.
+2. Leave **Root Directory** empty and set:
    - Build Command: `npm install`
    - Start Command: `npm start`
-6. Add environment variables:
-   ```
-   PORT=5000
-   MONGODB_URI=your_mongodb_uri
-   JWT_SECRET=your_jwt_secret
-   NODE_ENV=production
-   ```
-7. Click "Create Web Service"
-8. Copy your backend URL: `https://ssplp-backend-XXXX.onrender.com`
+3. Add the environment variables `MONGODB_URI`, `JWT_SECRET` and `NODE_ENV=production`. Render sets `PORT` itself.
+4. In MongoDB Atlas, under Network Access, allow connections from Render.
+5. Open `https://your-service.onrender.com/api/health`. It should say `"status": "OK"`.
 
-**Step 2: Update Frontend API URLs**
+See [README_RENDER.md](README_RENDER.md) for more. To use Vercel instead, see [VERCEL_SETUP.md](VERCEL_SETUP.md).
 
-Update these 3 files with your Render backend URL:
+### Docker
 
-1. `frontend/student-dashboard/js/core/api.js` (line 3)
-2. `frontend/student-dashboard/js/data-sync.js` (line 6)
-3. `frontend/student-dashboard/sw.js` (lines 42, 54, 66)
-
-Replace `ssplp-backend.onrender.com` with your actual URL.
-
-**Step 3: Deploy Frontend to Vercel**
-
-1. Push frontend to GitHub:
 ```bash
-cd frontend/student-dashboard
-git init
-git add .
-git commit -m "Frontend deployment"
-git remote add origin https://github.com/Jongkuch1/ssplp-frontend.git
-git push -u origin main
+docker build -t ssplp .
+docker run -p 3000:3000 -e MONGODB_URI=your_mongodb_uri -e JWT_SECRET=your_jwt_secret ssplp
 ```
 
-2. Go to [vercel.com](https://vercel.com)
-3. Click "Add New Project"
-4. Import your repository
-5. Click "Deploy"
-6. Done! Your site is live at `https://ssplp-frontend.vercel.app`
+### Before Real Users Join
 
-**Step 4: Test Production**
-
-1. Open your Vercel URL
-2. Login with demo account
-3. Check console: Should see "✅ Backend connected"
-4. Test all features
-
-### Detailed Deployment Guides
-
-For complete step-by-step instructions, see:
-- 📘 [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md) - Render deployment guide
-- 📗 [VERCEL_DEPLOYMENT.md](VERCEL_DEPLOYMENT.md) - Vercel deployment guide
-- ✅ [DEPLOYMENT_CHECKLIST.md](DEPLOYMENT_CHECKLIST.md) - Quick checklist
+- Change the passwords of the demo accounts, or deactivate them. They are printed in this file.
+- Review the administrators in User Management. Only an administrator can create another one.
 
 ---
 
@@ -389,14 +311,14 @@ For complete step-by-step instructions, see:
 ```
 ssplp/
 ├── backend/                      # Node.js Backend
-│   ├── config/
-│   │   └── database.js          # MongoDB connection
+│   ├── app.js                   # Express app: API and pages
 │   ├── controllers/
 │   │   ├── authController.js    # Authentication logic
 │   │   └── learningController.js
 │   ├── middleware/
 │   │   └── auth.js              # JWT authentication
-│   ├── models/                  # 10 Mongoose models
+│   ├── services/                # Accounts, permissions, saving, metrics
+│   ├── models/                  # Mongoose models
 │   │   ├── User.js
 │   │   ├── Course.js
 │   │   ├── Quiz.js
@@ -407,7 +329,8 @@ ssplp/
 │   │   ├── Progress.js
 │   │   ├── QuizAttempt.js
 │   │   └── LearningModule.js
-│   ├── routes/                  # 13 API route modules
+│   ├── routes/                  # API route modules
+│   │   ├── sync.js              # Used by the dashboards to load and save
 │   │   ├── auth.js
 │   │   ├── users.js
 │   │   ├── courses.js
@@ -421,7 +344,9 @@ ssplp/
 │   │   ├── learning.js
 │   │   ├── ai.js
 │   │   └── resources.js
-│   ├── .env                     # Environment variables
+│   ├── scripts/                 # Demo accounts and first setup
+│   ├── test/                    # API tests
+│   ├── .env                     # Environment variables (not in Git)
 │   ├── package.json
 │   └── server.js                # Main server file
 │
@@ -432,13 +357,13 @@ ssplp/
 │   │   ├── js/
 │   │   │   ├── core/
 │   │   │   │   ├── api.js       # API client
+│   │   │   │   ├── store.js     # Data, saving and offline queue
 │   │   │   │   ├── app.js       # Main app logic
 │   │   │   │   └── i18n.js      # Translations
 │   │   │   ├── adaptive-engine.js
 │   │   │   ├── encryption.js
 │   │   │   ├── notifications.js
-│   │   │   ├── report-generator.js
-│   │   │   └── data-sync.js
+│   │   │   └── report-generator.js
 │   │   ├── manifest.json        # PWA manifest
 │   │   ├── sw.js                # Service worker
 │   │   ├── login.html
@@ -458,12 +383,11 @@ ssplp/
 │   └── admin-dashboard/         # Admin Portal
 │       └── [similar structure]
 │
-├── DEPLOYMENT_GUIDE.md          # General deployment guide
-├── RENDER_DEPLOYMENT.md         # Render-specific guide
-├── VERCEL_DEPLOYMENT.md         # Vercel-specific guide
-├── DEPLOYMENT_CHECKLIST.md      # Quick checklist
-├── PROJECT_STATUS.md            # Complete project status
-├── QUICK_START.md               # Quick start guide
+├── api/index.js                 # Vercel entry point
+├── public/index.html            # Home page
+├── README_RENDER.md             # Render guide
+├── VERCEL_SETUP.md              # Vercel guide
+├── SETUP.md                     # Quick start guide
 └── README.md                    # This file
 ```
 
@@ -474,21 +398,21 @@ ssplp/
 ### Student Account
 ```
 Email: student@ssplp.org
-Password: 123
+Password: password123
 ```
 **Access:** Browse subjects, take quizzes, book tutoring, view progress
 
 ### Teacher Account
 ```
 Email: teacher@ssplp.org
-Password: 123
+Password: password123
 ```
 **Access:** Create content, schedule meetings, grade assignments, message students
 
 ### Admin Account
 ```
 Email: admin@ssplp.org
-Password: 123
+Password: password123
 ```
 **Access:** Manage users, approve content, view analytics, system settings
 
@@ -522,7 +446,7 @@ Content-Type: application/json
 
 {
   "email": "student@ssplp.org",
-  "password": "123"
+  "password": "password123"
 }
 ```
 
@@ -531,7 +455,7 @@ Content-Type: application/json
 {
   "token": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...",
   "user": {
-    "id": "123",
+    "id": "665f1c2e9b1d4a0012345678",
     "name": "Demo Student",
     "email": "student@ssplp.org",
     "role": "student"
@@ -541,15 +465,15 @@ Content-Type: application/json
 
 ### Other Endpoints
 
-- `GET /api/users` - Get all users
-- `GET /api/courses` - Get all courses
-- `GET /api/quizzes` - Get all quizzes
-- `GET /api/assignments` - Get all assignments
-- `GET /api/meetings` - Get tutoring sessions
-- `GET /api/messages` - Get messages
-- `GET /api/adaptive/:studentId` - Get adaptive profile
-- `GET /api/reports/student/:studentId` - Get student report
-- `POST /api/notifications/send` - Send notification
+All of these need the header `Authorization: Bearer <token>`. Each person gets only the data their role allows.
+
+- `GET /api/sync` - Everything the signed-in person can see
+- `POST /api/sync` - Save changes: `{ "changes": [{ "collection": "messages", "op": "save", "doc": { ... } }] }`
+- `PUT /api/auth/password` - Change your password
+- `POST /api/users` - Create an account (admin)
+- `POST /api/resources` - Upload a file (teacher, admin)
+- `GET /api/resources/:id/file` - Open a file
+- `GET /api/reports/student/:studentId` - Student report
 
 **Full API documentation:** See [backend/README.md](backend/README.md)
 
@@ -582,13 +506,12 @@ PORT=5001
 
 ### Frontend Can't Connect to Backend
 
-**Problem:** Console shows "Backend offline"
+**Problem:** The page says it cannot reach the server
 
 **Solutions:**
-1. Verify backend is running on port 5000
-2. Check `js/core/api.js` has correct URL
-3. Open `http://localhost:5000/api/health` in browser
-4. Check browser console for CORS errors
+1. Verify the backend is running on port 5000
+2. Open `http://localhost:5000/api/health` in browser
+3. Open the site from `http://localhost:5000`, not by double-clicking an HTML file
 
 ### Database Connection Error
 
@@ -608,15 +531,10 @@ PORT=5001
 **Problem:** Can't login with demo accounts
 
 **Solutions:**
-1. Clear browser localStorage:
-   ```javascript
-   // In browser console (F12)
-   localStorage.clear();
-   location.reload();
-   ```
-2. Check backend is running
-3. Verify demo users are seeded (check console logs)
-4. Try different browser
+1. Run `node scripts/createDemoAccounts.js` in the `backend` folder
+2. Check that the password is `password123`
+3. After several wrong passwords, sign-in is locked for a while. Wait and try again
+4. If an administrator changed or deactivated the account, ask them
 
 ### Page Not Loading
 
@@ -669,9 +587,9 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 ## 📞 Support
 
 ### Documentation
-- 📘 [Deployment Guide](DEPLOYMENT_GUIDE.md)
-- 📗 [Quick Start](QUICK_START.md)
-- 📙 [Project Status](PROJECT_STATUS.md)
+- 📗 [Quick Start](SETUP.md)
+- 📘 [Render Guide](README_RENDER.md)
+- 📙 [Vercel Guide](VERCEL_SETUP.md)
 
 ### Contact
 - **Author:** Jongkuch Isaac Chol Anyar

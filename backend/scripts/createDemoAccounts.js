@@ -1,80 +1,33 @@
+// Creates the three demo accounts, or resets their passwords if they exist.
+// Run from anywhere: node backend/scripts/createDemoAccounts.js
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
-require('dotenv').config({ path: '../.env' });
+const User = require('../models/User');
 
-// Connect to MongoDB
-mongoose.connect(process.env.MONGODB_URI)
-  .then(() => console.log('Connected to MongoDB'))
-  .catch(err => {
-    console.error('MongoDB connection error:', err);
-    process.exit(1);
-  });
+const PASSWORD = process.env.DEMO_PASSWORD || 'password123';
 
-// User Schema (inline for this script)
-const UserSchema = new mongoose.Schema({
-  name: { type: String, required: true },
-  email: { type: String, required: true, unique: true },
-  password: { type: String, required: true },
-  role: { type: String, enum: ['student', 'teacher', 'admin'], default: 'student' },
-  grade: String,
-  subjects: [String],
-  profilePicture: String,
-  lastActive: { type: Date, default: Date.now },
-  createdAt: { type: Date, default: Date.now }
-});
+const accounts = [
+  { name: 'Demo Student', email: 'student@ssplp.org', role: 'student', grade: '10', subjects: ['Mathematics', 'English', 'Physics'] },
+  { name: 'Demo Teacher', email: 'teacher@ssplp.org', role: 'teacher', subjects: ['Mathematics', 'Physics', 'Chemistry'] },
+  { name: 'Admin User', email: 'admin@ssplp.org', role: 'admin' }
+];
 
-const User = mongoose.model('User', UserSchema);
-
-async function createDemoAccounts() {
-  try {
-    // Clear existing demo accounts
-    await User.deleteMany({ 
-      email: { 
-        $in: ['student@ssplp.org', 'teacher@ssplp.org', 'admin@ssplp.org'] 
-      } 
-    });
-    
-    const hashedPassword = await bcrypt.hash('password123', 10);
-    
-    const demoAccounts = [
-      {
-        name: 'Demo Student',
-        email: 'student@ssplp.org',
-        password: hashedPassword,
-        role: 'student',
-        grade: 'Grade 10',
-        subjects: ['Mathematics', 'English', 'Science']
-      },
-      {
-        name: 'Demo Teacher',
-        email: 'teacher@ssplp.org',
-        password: hashedPassword,
-        role: 'teacher',
-        subjects: ['Mathematics', 'Science']
-      },
-      {
-        name: 'Admin User',
-        email: 'admin@ssplp.org',
-        password: hashedPassword,
-        role: 'admin'
-      }
-    ];
-    
-    await User.insertMany(demoAccounts);
-    
-    console.log('✅ Demo accounts created successfully!');
-    console.log('\n📋 Login Credentials:');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━');
-    console.log('Student: student@ssplp.org / password123');
-    console.log('Teacher: teacher@ssplp.org / password123');
-    console.log('Admin:   admin@ssplp.org / password123');
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━\n');
-    
-    process.exit(0);
-  } catch (error) {
-    console.error('❌ Error creating demo accounts:', error);
-    process.exit(1);
+async function run() {
+  await mongoose.connect(process.env.MONGODB_URI);
+  const password = await bcrypt.hash(PASSWORD, 10);
+  for (const account of accounts) {
+    // Updating keeps the account's id, so its quizzes and messages stay linked.
+    await User.updateOne({ email: account.email }, { ...account, password, status: 'active' }, { upsert: true });
+    console.log(`✅ ${account.role}: ${account.email}`);
   }
+  console.log(process.env.DEMO_PASSWORD ? 'Password: the value of DEMO_PASSWORD' : `Password: ${PASSWORD}`);
 }
 
-createDemoAccounts();
+run()
+  .then(() => process.exit(0))
+  .catch(error => {
+    console.error('❌ Error creating demo accounts:', error.message);
+    process.exit(1);
+  });

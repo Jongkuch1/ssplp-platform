@@ -1,62 +1,42 @@
 const express = require('express');
 const router = express.Router();
+const mongoose = require('mongoose');
 const Meeting = require('../models/Meeting');
 const auth = require('../middleware/auth');
+const { HttpError, handle, requireId } = require('../utils');
+const { loadFor, applyChange, presentMeeting } = require('../services/platform');
 
-// Get all meetings
-router.get('/', auth, async (req, res) => {
-  try {
-    const meetings = await Meeting.find().populate('teacherId studentId', 'name email');
-    res.json(meetings);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+const mine = async req => (await loadFor({ ...req.user, account: req.account })).scheduledMeetings;
 
-// Get meetings for a specific student
-router.get('/student/:studentId', auth, async (req, res) => {
-  try {
-    const meetings = await Meeting.find({ 
-      $or: [
-        { studentId: req.params.studentId },
-        { studentEmail: req.query.email }
-      ]
-    }).populate('teacherId', 'name email');
-    res.json(meetings);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/', auth, handle(async (req, res) => res.json(await mine(req))));
 
-// Create meeting
-router.post('/', auth, async (req, res) => {
-  try {
-    const meeting = new Meeting(req.body);
-    await meeting.save();
-    res.status(201).json(meeting);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/student/:studentId', auth, auth.requireSelfOrStaff('studentId'), handle(async (req, res) => {
+  res.json((await mine(req)).filter(m => m.students.some(s => s.id === req.params.studentId)));
+}));
 
-// Update meeting
-router.put('/:id', auth, async (req, res) => {
-  try {
-    const meeting = await Meeting.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json(meeting);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.post('/', auth, handle(async (req, res) => {
+  const id = String(new mongoose.Types.ObjectId());
+  await applyChange(req, { collection: 'scheduledMeetings', op: 'save', doc: { ...req.body, id } });
+  res.status(201).json(presentMeeting(await Meeting.findById(id).lean()));
+}));
 
-// Delete meeting
-router.delete('/:id', auth, async (req, res) => {
-  try {
-    await Meeting.findByIdAndDelete(req.params.id);
-    res.json({ message: 'Meeting deleted' });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.put('/:id', auth, handle(async (req, res) => {
+  const meeting = await Meeting.findById(requireId(req.params.id)).lean();
+  if (!meeting) throw new HttpError(404, 'Meeting not found');
+  await applyChange(req, {
+    collection: 'scheduledMeetings', op: 'save', doc: { ...presentMeeting(meeting), ...req.body, id: req.params.id }
+  });
+  res.json(presentMeeting(await Meeting.findById(req.params.id).lean()));
+}));
+
+// Cancelling keeps the record
+router.delete('/:id', auth, handle(async (req, res) => {
+  const meeting = await Meeting.findById(requireId(req.params.id)).lean();
+  if (!meeting) throw new HttpError(404, 'Meeting not found');
+  await applyChange(req, {
+    collection: 'scheduledMeetings', op: 'save', doc: { ...presentMeeting(meeting), status: 'cancelled' }
+  });
+  res.json({ message: 'Meeting cancelled' });
+}));
 
 module.exports = router;

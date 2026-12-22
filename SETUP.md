@@ -1,144 +1,43 @@
 # ⚡ Quick Setup Guide for SSPLP
 
-## 🚀 Get Running in 5 Minutes
+You need Node.js 18 or higher, Git, and a MongoDB database (a free [MongoDB Atlas](https://cloud.mongodb.com) cluster, or MongoDB on your computer).
 
-### Prerequisites Check
-```bash
-node --version  # Should be 18+
-npm --version   # Should be 9+
-git --version   # Any version
-```
-
----
-
-## Step 1: Clone Repository (1 minute)
+## Step 1: Get the Code
 
 ```bash
 git clone https://github.com/Jongkuch1/ssplp-platform.git
-cd ssplp-platform
+cd ssplp-platform/backend
+npm install
 ```
 
----
+## Step 2: Add Your Settings
 
-## Step 2: Start Backend (2 minutes)
+Copy `.env.example` to `.env` and fill in `MONGODB_URI` and `JWT_SECRET`. For MongoDB on your computer, use `mongodb://127.0.0.1:27017/ssplp`.
+
+## Step 3: Create the Demo Accounts
 
 ```bash
-# Open Terminal 1
-cd backend
-npm install
+node scripts/createDemoAccounts.js
+```
+
+## Step 4: Start
+
+```bash
 npm run dev
 ```
 
-**Wait for:** `✅ MongoDB Connected` and `🚀 Server running on port 5000`
+Wait for `MongoDB Connected`, then open **http://localhost:5000**. The server runs the pages too, so there is nothing else to start.
 
----
-
-## Step 3: Open Frontend (1 minute)
-
-```bash
-# Open Terminal 2 (keep Terminal 1 running)
-cd frontend/student-dashboard
-```
-
-Then open `login.html` in your browser:
-- **VS Code**: Right-click → Open with Live Server
-- **Direct**: Double-click `login.html`
-- **Python**: `python -m http.server 8000`
-
----
-
-## Step 4: Login (30 seconds)
-
-Open browser to login page and use:
-
-**Student:**
-- Email: `student@ssplp.org`
-- Password: `123`
-
-**Teacher:**
-- Email: `teacher@ssplp.org`
-- Password: `123`
-
-**Admin:**
-- Email: `admin@ssplp.org`
-- Password: `123`
-
----
-
-## ✅ You're Done!
-
-Check browser console (F12):
-- Should see: `✅ Backend connected - Using real database`
-
-Test features:
-- Browse subjects
-- Take a quiz
-- Switch language (EN/AR)
-- View progress
-
----
+| Role | Email | Password |
+|------|-------|----------|
+| Student | `student@ssplp.org` | `password123` |
+| Teacher | `teacher@ssplp.org` | `password123` |
+| Admin | `admin@ssplp.org` | `password123` |
 
 ## 🐛 Quick Troubleshooting
 
-### Backend won't start?
-```bash
-cd backend
-rm -rf node_modules package-lock.json
-npm install
-npm run dev
-```
+- **Is the server working?** Open `http://localhost:5000/api/health`. It should say `"status": "OK"`.
+- **Cannot log in?** Run Step 3 again. After several wrong passwords, sign-in is locked for a while.
+- **Students cannot see new content?** An administrator approves it first, under Content Approval.
 
-### Frontend can't connect?
-1. Check backend is running (Terminal 1)
-2. Check `http://localhost:5000/api/health` in browser
-3. Clear browser cache (Ctrl+Shift+Delete)
-
-### Login not working?
-```javascript
-// In browser console (F12)
-localStorage.clear();
-location.reload();
-```
-
----
-
-## 📚 Full Documentation
-
-- **Complete Setup**: See [README.md](README.md)
-- **Deployment**: See [RENDER_DEPLOYMENT.md](RENDER_DEPLOYMENT.md)
-- **Troubleshooting**: See README.md → Troubleshooting section
-
----
-
-## 🎯 Quick Commands Reference
-
-```bash
-# Backend
-cd backend
-npm install          # Install dependencies
-npm run dev          # Start development server
-npm start            # Start production server
-
-# Frontend
-cd frontend/student-dashboard
-# Just open login.html in browser
-
-# Check versions
-node --version
-npm --version
-git --version
-```
-
----
-
-## 🌐 Repository
-
-**GitHub**: https://github.com/Jongkuch1/ssplp-platform
-
-**Issues**: https://github.com/Jongkuch1/ssplp-platform/issues
-
-**Wiki**: https://github.com/Jongkuch1/ssplp-platform/wiki
-
----
-
-**Happy Learning! 🎓**
+More help is in [README.md](README.md). To put the site online, see [README_RENDER.md](README_RENDER.md).

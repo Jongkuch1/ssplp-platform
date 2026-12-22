@@ -473,7 +473,7 @@
             </div>
             <div class="form-group">
                 <label for="signupPassword">Password</label>
-                <input type="password" id="signupPassword" required placeholder="Create a password">
+                <input type="password" id="signupPassword" minlength="6" autocomplete="new-password" required placeholder="Create a password">
             </div>
             <div class="form-group">
                 <label for="signupRole">I am a...</label>
@@ -481,12 +481,20 @@
                     <option value="">Select your role</option>
                     <option value="student">Student</option>
                     <option value="teacher">Teacher</option>
-                    <option value="admin">Administrator</option>
+                </select>
+            </div>
+            <div class="form-group" id="signupGradeGroup" hidden>
+                <label for="signupGrade">Grade</label>
+                <select id="signupGrade">
+                    <option value="">Select your grade</option>
+                    <option value="9">9</option>
+                    <option value="10">10</option>
+                    <option value="11">11</option>
+                    <option value="12">12</option>
                 </select>
             </div>
             <button type="submit" class="btn-submit">Sign Up</button>
             <div class="error-message" id="signupError"></div>
-            <div class="success-message" id="signupSuccess"></div>
         </form>
     </div>
 
@@ -519,7 +527,7 @@
         <div class="footer-container">
             <div class="footer-grid">
                 <div class="footer-column">
-                    <h4>About SSPLP</h4>
+                    <h4 id="about">About SSPLP</h4>
                     <p>Making quality education accessible to students across South Sudan, online and offline.</p>
                 </div>
                 <div class="footer-column">
@@ -543,9 +551,6 @@
     </footer>
     
     <script>
-        // API URL Configuration
-        const API_URL = window.location.hostname === 'localhost' ? 'http://localhost:5000/api' : '/api';
-        
         // Tab Switching
         function switchTab(tab) {
             const tabs = document.querySelectorAll('.auth-tab');
@@ -563,98 +568,64 @@
             }
         }
         
-        // Login Handler
-        document.getElementById('loginForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const email = document.getElementById('loginEmail').value;
-            const password = document.getElementById('loginPassword').value;
-            const errorDiv = document.getElementById('loginError');
-            
+        // The server tells the person's role, which decides their dashboard.
+        async function signIn(path, body) {
+            let response;
             try {
-                const response = await fetch(`${API_URL}/auth/login`, {
+                response = await fetch(`/api/auth/${path}`, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ email, password })
+                    body: JSON.stringify(body)
                 });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    // Store token
-                    localStorage.setItem('token', data.token);
-                    localStorage.setItem('user', JSON.stringify(data.user));
-                    
-                    // Redirect based on role
-                    const role = data.user.role;
-                    if (role === 'student') {
-                        window.location.href = '/student/dashboard.html';
-                    } else if (role === 'teacher') {
-                        window.location.href = '/teacher/teacher-dashboard.html';
-                    } else if (role === 'admin') {
-                        window.location.href = '/admin/admin-dashboard.html';
-                    }
-                } else {
-                    errorDiv.textContent = data.message || 'Login failed';
-                    errorDiv.style.display = 'block';
-                }
-            } catch (error) {
-                errorDiv.textContent = 'Connection error. Please try again.';
-                errorDiv.style.display = 'block';
+            } catch {
+                throw new Error('Connection error. Please try again.');
             }
-        });
-        
-        // Signup Handler
-        document.getElementById('signupForm').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            
-            const name = document.getElementById('signupName').value;
-            const email = document.getElementById('signupEmail').value;
-            const password = document.getElementById('signupPassword').value;
-            const role = document.getElementById('signupRole').value;
-            
-            const errorDiv = document.getElementById('signupError');
-            const successDiv = document.getElementById('signupSuccess');
-            
-            try {
-                const response = await fetch(`${API_URL}/auth/register`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({ name, email, password, role })
-                });
-                
-                const data = await response.json();
-                
-                if (response.ok) {
-                    successDiv.textContent = 'Account created successfully! Logging you in...';
-                    successDiv.style.display = 'block';
-                    errorDiv.style.display = 'none';
-                    
-                    // Store token and redirect
-                    localStorage.setItem('token', data.token);
-                    localStorage.setItem('user', JSON.stringify(data.user));
-                    
-                    setTimeout(() => {
-                        if (role === 'student') {
-                            window.location.href = '/student/dashboard.html';
-                        } else if (role === 'teacher') {
-                            window.location.href = '/teacher/teacher-dashboard.html';
-                        } else if (role === 'admin') {
-                            window.location.href = '/admin/admin-dashboard.html';
-                        }
-                    }, 1500);
-                } else {
-                    errorDiv.textContent = data.message || 'Registration failed';
-                    errorDiv.style.display = 'block';
-                    successDiv.style.display = 'none';
+            const data = await response.json().catch(() => ({}));
+            if (!response.ok) throw new Error(data.message || 'The server is not available right now. Please try again in a minute.');
+
+            // Nothing from the last person on this device may stay behind.
+            const language = localStorage.getItem('language');
+            localStorage.clear();
+            if (language) localStorage.setItem('language', language);
+            localStorage.setItem('token', data.token);
+            localStorage.setItem('currentUser', JSON.stringify(data.user));
+            location.href = `/${data.user.role}/${data.user.role}-dashboard.html`;
+        }
+
+        function handleForm(form, error, send) {
+            form.addEventListener('submit', async (e) => {
+                e.preventDefault();
+                const button = form.querySelector('.btn-submit');
+                button.disabled = true;
+                error.style.display = 'none';
+                try {
+                    await send();
+                } catch (problem) {
+                    error.textContent = problem.message;
+                    error.style.display = 'block';
                 }
-            } catch (error) {
-                errorDiv.textContent = 'Connection error. Please try again.';
-                errorDiv.style.display = 'block';
-                successDiv.style.display = 'none';
-            }
+                button.disabled = false;
+            });
+        }
+
+        const value = id => document.getElementById(id).value.trim();
+
+        handleForm(document.getElementById('loginForm'), document.getElementById('loginError'), () =>
+            signIn('login', { email: value('loginEmail'), password: document.getElementById('loginPassword').value }));
+
+        handleForm(document.getElementById('signupForm'), document.getElementById('signupError'), () =>
+            signIn('register', {
+                name: value('signupName'), email: value('signupEmail'), role: value('signupRole'),
+                password: document.getElementById('signupPassword').value, grade: value('signupGrade') || undefined
+            }));
+
+        document.getElementById('signupRole').addEventListener('change', (e) => {
+            const isStudent = e.target.value === 'student';
+            document.getElementById('signupGradeGroup').hidden = !isStudent;
+            document.getElementById('signupGrade').required = isStudent;
+            if (!isStudent) document.getElementById('signupGrade').value = '';
         });
-        
+
         // Language Switcher with Translations
         const translations = {
             en: {
@@ -672,9 +643,10 @@
                 fullName: 'Full Name',
                 role: 'I am a...',
                 selectRole: 'Select your role',
+                grade: 'Grade',
+                selectGrade: 'Select your grade',
                 student: 'Student',
                 teacher: 'Teacher',
-                admin: 'Administrator',
                 whatYouGet: 'What You Get',
                 smartRec: 'Smart Recommendations',
                 smartRecDesc: "Get lesson suggestions based on what you're learning and how you're doing.",
@@ -702,9 +674,10 @@
                 fullName: 'الاسم الكامل',
                 role: 'أنا...',
                 selectRole: 'اختر دورك',
+                grade: 'الصف',
+                selectGrade: 'اختر صفك',
                 student: 'طالب',
                 teacher: 'معلم',
-                admin: 'مسؤول',
                 whatYouGet: 'ما ستحصل عليه',
                 smartRec: 'توصيات ذكية',
                 smartRecDesc: 'احصل على اقتراحات الدروس بناءً على ما تتعلمه وكيف تتقدم.',
@@ -773,9 +746,10 @@
             document.querySelector('#signupEmail').placeholder = t.email;
             document.querySelector('#signupPassword').placeholder = t.password;
             document.querySelector('#signupRole option[value=""]').textContent = t.selectRole;
+            document.querySelector('#signupForm label[for="signupGrade"]').textContent = t.grade;
+            document.querySelector('#signupGrade option[value=""]').textContent = t.selectGrade;
             document.querySelector('#signupRole option[value="student"]').textContent = t.student;
             document.querySelector('#signupRole option[value="teacher"]').textContent = t.teacher;
-            document.querySelector('#signupRole option[value="admin"]').textContent = t.admin;
             
             // Features section
             document.querySelector('.features h2').textContent = t.whatYouGet;

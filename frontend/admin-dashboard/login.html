@@ -7,6 +7,7 @@
     <link rel="stylesheet" href="css/style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
 </head>
 <body>
     <nav class="navbar">
@@ -50,38 +51,13 @@
                     <p><span data-i18n="dontHaveAccount">Don't have an account?</span> <a href="register.html" data-i18n="signUpHere">Sign up here</a></p>
                     <p><a href="index.html" class="nav-link" data-i18n="backToHome">Back to Home</a></p>
                 </div>
-
-                <script>
-                    function resetData() {
-                        if (confirm('This will clear all data and reload demo users. Continue?')) {
-                            localStorage.setItem('forceReseed', 'true');
-                            localStorage.removeItem('dataSeeded');
-                            alert('Data reset! Page will reload.');
-                            window.location.reload();
-                        }
-                    }
-                </script>
             </div>
         </div>
     </section>
 
     <script src="js/core/api.js"></script>
-
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
-    <script>
-        (function() {
-            const existingUsers = JSON.parse(localStorage.getItem('users') || '[]');
-            if (existingUsers.length === 0) {
-                const demoUsers = [
-                    { email: 'student@ssplp.org', password: '123', name: 'Demo Student', role: 'student' },
-                    { email: 'teacher@ssplp.org', password: '123', name: 'Demo Teacher', role: 'teacher' },
-                    { email: 'admin@ssplp.org', password: '123', name: 'Demo Admin', role: 'admin' }
-                ];
-                localStorage.setItem('users', JSON.stringify(demoUsers));
-                console.log('Demo users seeded!');
-            }
-        })();
-    </script>
     <script src="js/core/app.js"></script>
 </body>
 </html>

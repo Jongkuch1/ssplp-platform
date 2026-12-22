@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Analytics - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -24,19 +25,19 @@
                 <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
                 <a href="teacher-analytics.html" class="nav-link active" data-i18n="analytics">Analytics</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
                 <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
-                    <div id="navProfilePic" style="width: 32px; height: 32px; border-radius: 50%; background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 2px solid #6d28d9;">T</div>
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
                 <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle" id="navToggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -97,152 +98,51 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
-    <script src="js/seed-data.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            
-            // Load profile picture with initials or uploaded image
-            const profilePic = document.getElementById('navProfilePic');
-            if (user.profilePic) {
-                profilePic.innerHTML = `<img src="${user.profilePic}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-            } else if (user.name) {
-                const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-                profilePic.textContent = initials;
-            }
-            
-            // Get data
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const students = users.filter(u => u.role === 'student');
-            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
-            const teacherCourses = courses.filter(c => c.teacherId === user.id);
-            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]').filter(a => a.teacherId === user.id);
-            const quizAttempts = JSON.parse(localStorage.getItem('quizAttempts') || '[]');
-            const submissions = JSON.parse(localStorage.getItem('submissions') || '[]');
-            
-            // Calculate statistics
-            document.getElementById('totalStudents').textContent = students.length;
-            document.getElementById('activeCourses').textContent = teacherCourses.length;
-            document.getElementById('totalAssignments').textContent = assignments.length;
-            
-            // Class average from both quizzes and assignments
-            const gradedSubmissions = submissions.filter(s => s.status === 'graded' && s.grade !== undefined);
-            const allScores = [...quizAttempts.map(a => a.score), ...gradedSubmissions.map(s => s.grade)];
-            
-            if (allScores.length > 0) {
-                const avg = Math.round(allScores.reduce((sum, score) => sum + score, 0) / allScores.length);
-                document.getElementById('classAverage').textContent = avg + '%';
-            } else {
-                document.getElementById('classAverage').textContent = 'N/A';
-            }
-            
-            // Subject performance
-            const subjectScores = {};
-            quizAttempts.forEach(attempt => {
-                const subject = attempt.subject || 'Unknown';
-                if (!subjectScores[subject]) {
-                    subjectScores[subject] = { total: 0, count: 0 };
-                }
-                subjectScores[subject].total += attempt.score || 0;
-                subjectScores[subject].count++;
-            });
-            
-            const subjectPerf = document.getElementById('subjectPerformance');
-            const subjects = Object.keys(subjectScores);
-            if (subjects.length > 0) {
-                subjectPerf.innerHTML = subjects.map(subject => {
-                    const avg = Math.round(subjectScores[subject].total / subjectScores[subject].count);
-                    return `
-                        <div class="info-item">
-                            <strong>${subject}:</strong> ${avg}% <span data-i18n="average">average</span> (${subjectScores[subject].count} <span data-i18n="attempts">attempts</span>)
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                subjectPerf.innerHTML = '<p data-i18n="noDataAvailable">No data available yet</p>';
-            }
-            
-            // Top performers
-            const studentScores = {};
-            quizAttempts.forEach(attempt => {
-                if (!studentScores[attempt.studentId]) {
-                    studentScores[attempt.studentId] = { total: 0, count: 0 };
-                }
-                studentScores[attempt.studentId].total += attempt.score || 0;
-                studentScores[attempt.studentId].count++;
-            });
-            
-            const topPerf = document.getElementById('topPerformers');
-            const studentAvgs = Object.keys(studentScores).map(id => ({
-                id,
-                avg: studentScores[id].total / studentScores[id].count
-            })).sort((a, b) => b.avg - a.avg).slice(0, 5);
-            
-            if (topPerf && studentAvgs.length > 0) {
-                topPerf.innerHTML = studentAvgs.map((s, i) => {
-                    const student = users.find(u => u.id === parseInt(s.id));
-                    return `
-                        <div class="info-item">
-                            <strong>${i + 1}. ${student ? student.name : 'Student ' + s.id}:</strong> ${Math.round(s.avg)}%
-                        </div>
-                    `;
-                }).join('');
-            } else if (topPerf) {
-                topPerf.innerHTML = '<p data-i18n="noDataAvailable">No data available yet</p>';
-            }
-            
-            // Recent activity
-            const recentAct = document.getElementById('recentActivity');
-            const allActivity = [
-                ...submissions.map(s => ({ type: 'submission', data: s, time: s.submittedAt })),
-                ...quizAttempts.map(q => ({ type: 'quiz', data: q, time: q.completedAt }))
-            ].sort((a, b) => b.time - a.time).slice(0, 5);
-            
-            if (allActivity.length > 0) {
-                recentAct.innerHTML = allActivity.map(activity => {
-                    const student = users.find(u => u.id === activity.data.studentId);
-                    const assignment = assignments.find(a => a.id === activity.data.assignmentId);
-                    const text = activity.type === 'submission' 
-                        ? `submitted ${assignment ? assignment.title : 'assignment'}`
-                        : `completed ${activity.data.subject} quiz (${activity.data.score}%)`;
-                    return `
-                        <div class="info-item">
-                            ${student ? student.name : 'Student'} ${text}
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                recentAct.innerHTML = '<p data-i18n="noRecentActivity">No recent activity</p>';
-            }
-            
-            // Needs attention
-            const needsAtt = document.getElementById('needsAttention');
-            const lowPerformers = Object.keys(studentScores).map(id => ({
-                id,
-                avg: studentScores[id].total / studentScores[id].count
-            })).filter(s => s.avg < 60).slice(0, 5);
-            
-            if (lowPerformers.length > 0) {
-                needsAtt.innerHTML = lowPerformers.map(s => {
-                    const student = users.find(u => u.id === parseInt(s.id));
-                    return `
-                        <div class="info-item" style="color: #ef4444;">
-                            <strong>${student ? student.name : 'Student ' + s.id}:</strong> ${Math.round(s.avg)}% <span data-i18n="needsHelp">needs help</span>
-                        </div>
-                    `;
-                }).join('');
-            } else {
-                needsAtt.innerHTML = '<p style="color: #10b981;" data-i18n="allStudentsOnTrack">All students on track!</p>';
-            }
-            
+        Store.live(() => {
+            const user = Store.user();
+            const mine = key => Store.list(key).filter(item => item.teacherId === user.id);
+            const attempts = marked(Store.list('quizAttempts'));
+            const submissions = Store.list('submissions');
+            // Assignments differ in total points, so grades are compared as percentages.
+            const grades = submissions.filter(s => s.status === 'graded').map(s => (s.grade / s.totalPoints) * 100);
+            const scores = [...attempts.map(a => a.score), ...grades];
+            const show = (id, items, empty) => { document.getElementById(id).innerHTML = items.join('') || empty; };
+            const noData = '<p data-i18n="noDataAvailable">No data available yet</p>';
+
+            document.getElementById('totalStudents').textContent = Store.list('users').filter(u => u.role === 'student').length;
+            document.getElementById('activeCourses').textContent = mine('courses').filter(c => c.status === 'active').length;
+            document.getElementById('totalAssignments').textContent = mine('assignments').length;
+            document.getElementById('classAverage').textContent = scores.length ? average(scores) + '%' : 'N/A';
+
+            const groupScores = key => {
+                const groups = {};
+                attempts.forEach(a => (groups[a[key]] ||= []).push(a.score));
+                return Object.entries(groups).map(([name, list]) => ({ name, count: list.length, score: average(list) }));
+            };
+
+            show('subjectPerformance', groupScores('subject').map(s => `
+                <div class="info-item"><strong>${esc(s.name)}:</strong> ${s.score}% <span data-i18n="average">average</span>
+                    (${s.count} <span data-i18n="attempts">attempts</span>)</div>`), noData);
+
+            const students = groupScores('studentId').sort((a, b) => b.score - a.score);
+            show('topPerformers', students.slice(0, 5).map((s, i) => `
+                <div class="info-item"><strong>${i + 1}. ${nameOf(s.name, 'Student')}:</strong> ${s.score}%</div>`), noData);
+            show('needsAttention', students.filter(s => s.score < 60).reverse().slice(0, 5).map(s => `
+                <div class="info-item" style="color: #ef4444;"><strong>${nameOf(s.name, 'Student')}:</strong> ${s.score}%
+                    <span data-i18n="needsHelp">needs help</span></div>`),
+                '<p style="color: #10b981;" data-i18n="allStudentsOnTrack">All students on track!</p>');
+
+            const activity = [
+                ...submissions.map(s => ({ time: s.submittedAt, text: `${esc(s.studentName)} submitted ${esc(s.assignmentTitle)}` })),
+                ...attempts.map(a => ({ time: a.completedAt, text: `${nameOf(a.studentId, 'Student')} completed ${esc(a.title || a.subject + ' quiz')} (${a.score}%)` }))
+            ].sort((a, b) => new Date(b.time) - new Date(a.time)).slice(0, 5);
+            show('recentActivity', activity.map(a => `<div class="info-item">${a.text}</div>`), '<p data-i18n="noRecentActivity">No recent activity</p>');
             translatePage();
-        });
-        
-        // Mobile menu toggle
-        document.getElementById('navToggle')?.addEventListener('click', () => {
-            document.querySelector('.nav-menu')?.classList.toggle('active');
         });
     </script>
 </body>

@@ -5,7 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Messages - Student Dashboard</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .chat-layout { display: grid; grid-template-columns: 300px 1fr; gap: 20px; height: 600px; }
+        @media (max-width: 768px) {
+            .chat-layout { grid-template-columns: 1fr; grid-template-rows: 200px 1fr; height: 75vh; }
+        }
+    </style>
 </head>
 <body>
     <nav class="navbar">
@@ -16,28 +24,29 @@
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
+            <div class="nav-menu" id="navMenu">
                 <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
                 <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
                 <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
                 <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
                 <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
                 <a href="messaging.html" class="nav-link active" data-i18n="messages">Messages</a>
                 <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary">
-                    <i class="fas fa-user"></i>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
                 <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -47,7 +56,7 @@
             <h1>Messages</h1>
             <p>Chat with your teachers</p>
             
-            <div style="display: grid; grid-template-columns: 300px 1fr; gap: 20px; height: 600px;">
+            <div class="chat-layout">
                 <div class="card" style="overflow-y: auto;">
                     <h3>Teachers</h3>
                     <div id="teacherList"></div>
@@ -69,94 +78,96 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
     <script src="js/core/app.js"></script>
-    <script src="js/seed-data.js"></script>
-    <script src="js/load-profile.js"></script>
     <script>
-        let currentConversation = null;
-        const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-        
-        function loadTeachers() {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const teachers = users.filter(u => u.role === 'teacher');
-            const messages = JSON.parse(localStorage.getItem('messages') || '[]');
-            
-            const teacherList = document.getElementById('teacherList');
-            teacherList.innerHTML = teachers.map(teacher => {
-                const unread = messages.filter(m => m.from === teacher.id && m.to === currentUser.id && !m.read).length;
+        let openWith = null;
+
+        function render() {
+            showPeople();
+            if (openWith) showConversation();
+            translatePage();
+        }
+
+        function showPeople() {
+            const me = Store.user().id;
+            const messages = Store.list('messages');
+            const people = Store.list('users').filter(u => u.role === 'teacher');
+            document.getElementById('teacherList').innerHTML = people.map(person => {
+                const unread = messages.filter(m => m.from === person.id && m.to === me && !m.read).length;
                 return `
-                    <div onclick="openConversation(${teacher.id}, '${teacher.name}')" style="padding: 15px; border-bottom: 1px solid #e5e7eb; cursor: pointer;">
-                        <strong>${teacher.name}</strong>
-                        ${unread > 0 ? `<span style="background: #ef4444; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin-left: 10px;">${unread}</span>` : ''}
-                        <p style="color: #6b7280; font-size: 14px; margin: 5px 0 0 0;">${teacher.email}</p>
-                    </div>
-                `;
+                    <button type="button" onclick="openConversation('${person.id}')" style="display: block; width: 100%; text-align: left; font: inherit; padding: 15px; border: none; border-bottom: 1px solid #e5e7eb; cursor: pointer; background: ${person.id === openWith ? '#f3f0ff' : 'white'};">
+                        <strong>${esc(person.name)}</strong>
+                        ${unread ? `<span style="background: #ef4444; color: white; padding: 2px 8px; border-radius: 10px; font-size: 12px; margin-left: 10px;">${unread}</span>` : ''}
+                        <span style="display: block; color: #6b7280; font-size: 14px; margin-top: 5px;">${esc(person.email)}</span>
+                    </button>`;
             }).join('') || '<p style="padding: 15px;">No teachers available</p>';
         }
-        
-        function openConversation(teacherId, teacherName) {
-            currentConversation = teacherId;
-            document.getElementById('chatTitle').textContent = teacherName;
+
+        function openConversation(personId) {
+            openWith = personId;
+            document.getElementById('chatTitle').textContent = Store.list('users').find(u => u.id === personId).name;
             document.getElementById('messageInput').style.display = 'block';
-            loadMessages();
+            render();
+            document.getElementById('newMessage').focus();
         }
-        
-        function loadMessages() {
-            const messages = JSON.parse(localStorage.getItem('messages') || '[]');
-            const conversation = messages.filter(m => 
-                (m.from === currentUser.id && m.to === currentConversation) ||
-                (m.from === currentConversation && m.to === currentUser.id)
-            ).sort((a, b) => a.timestamp - b.timestamp);
-            
-            messages.forEach(m => {
-                if (m.from === currentConversation && m.to === currentUser.id) m.read = true;
-            });
-            localStorage.setItem('messages', JSON.stringify(messages));
-            
-            const messageArea = document.getElementById('messageArea');
-            messageArea.innerHTML = conversation.map(m => {
-                const isMe = m.from === currentUser.id;
-                return `
-                    <div style="display: flex; justify-content: ${isMe ? 'flex-end' : 'flex-start'}; margin-bottom: 15px;">
-                        <div style="max-width: 70%; padding: 10px 15px; border-radius: 10px; background: ${isMe ? '#6d28d9' : '#f3f4f6'}; color: ${isMe ? 'white' : 'black'};">
-                            <p style="margin: 0;">${m.text}</p>
-                            <small style="opacity: 0.7; font-size: 11px;">${new Date(m.timestamp).toLocaleString()}</small>
-                        </div>
-                    </div>
-                `;
-            }).join('') || '<p style="text-align: center; color: #6b7280;">No messages yet. Start the conversation!</p>';
-            messageArea.scrollTop = messageArea.scrollHeight;
-            loadTeachers();
+
+        function showConversation() {
+            const me = Store.user().id;
+            const messages = Store.list('messages');
+
+            const unread = messages.filter(m => m.from === openWith && m.to === me && !m.read);
+            if (unread.length) {
+                unread.forEach(m => { m.read = true; });
+                Store.save('messages', messages);
+                showPeople();
+                showUnreadMessages();
+            }
+
+            const area = document.getElementById('messageArea');
+            area.innerHTML = messages
+                .filter(m => (m.from === me && m.to === openWith) || (m.from === openWith && m.to === me))
+                .sort((a, b) => a.timestamp - b.timestamp)
+                .map(m => {
+                    const mine = m.from === me;
+                    return `
+                        <div style="display: flex; justify-content: ${mine ? 'flex-end' : 'flex-start'}; margin-bottom: 15px;">
+                            <div style="max-width: 70%; padding: 10px 15px; border-radius: 10px; background: ${mine ? '#6d28d9' : '#f3f4f6'}; color: ${mine ? 'white' : 'black'};">
+                                <p style="margin: 0; white-space: pre-wrap; overflow-wrap: anywhere;">${esc(m.text)}</p>
+                                <small style="opacity: 0.7; font-size: 11px;">${formatDateTime(m.timestamp)}</small>
+                            </div>
+                        </div>`;
+                }).join('') || '<p style="text-align: center; color: #6b7280;">No messages yet. Start the conversation!</p>';
+            area.scrollTop = area.scrollHeight;
         }
-        
-        function sendMessage() {
+
+        async function sendMessage() {
             const input = document.getElementById('newMessage');
             const text = input.value.trim();
-            if (!text || !currentConversation) return;
-            
-            const messages = JSON.parse(localStorage.getItem('messages') || '[]');
-            messages.push({
-                id: Date.now(),
-                from: currentUser.id,
-                to: currentConversation,
-                text: text,
-                timestamp: Date.now(),
-                read: false
-            });
-            localStorage.setItem('messages', JSON.stringify(messages));
+            if (!text || !openWith) return;
             input.value = '';
-            loadMessages();
+            const message = { id: newId(), from: Store.user().id, to: openWith, text, timestamp: Date.now(), read: false };
+            const saving = Store.save('messages', [...Store.list('messages'), message]);
+            showConversation();
+            const { error } = await saving;
+            if (error) {
+                alert(error);
+                render();
+            }
         }
-        
-        document.getElementById('newMessage')?.addEventListener('keypress', (e) => {
+
+        document.getElementById('newMessage').addEventListener('keydown', e => {
             if (e.key === 'Enter') sendMessage();
         });
-        
-        document.addEventListener('DOMContentLoaded', () => {
-            translatePage();
-            loadTeachers();
-        });
+
+        Store.live(render);
+
+        // A conversation needs new messages sooner than the other pages do.
+        setInterval(() => {
+            if (!document.hidden) Store.refresh().catch(() => {});
+        }, 10000);
     </script>
 </body>
 </html>

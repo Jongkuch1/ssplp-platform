@@ -2,7 +2,7 @@
 
 ## 🚨 IMPORTANT: Environment Variables Configuration
 
-Your application is failing to login because **environment variables are not configured in Vercel**.
+Sign-in works only after the **environment variables are configured in Vercel**.
 
 ### Step 1: Add Environment Variables in Vercel
 
@@ -19,7 +19,6 @@ Your application is failing to login because **environment variables are not con
 | `MONGODB_URI` | `your_mongodb_uri` | Production, Preview, Development |
 | `JWT_SECRET` | `your_jwt_secret` | Production, Preview, Development |
 | `NODE_ENV` | `production` | Production |
-| `PORT` | `5000` | All |
 
 **Note:** Make sure to select **all environments** (Production, Preview, Development) for each variable.
 

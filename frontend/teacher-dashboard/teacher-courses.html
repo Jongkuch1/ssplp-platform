@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Courses - Teacher Dashboard</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -17,22 +18,27 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="teacher-dashboard.html" class="nav-link">Home</a>
-                <a href="teacher-courses.html" class="nav-link active">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link">Assignments</a>
-                <a href="teacher-students.html" class="nav-link">Students</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link">Analytics</a>
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link active" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
-                <a href="profile.html" class="btn-secondary"><i class="fas fa-user"></i> Profile</a>
-                <button id="logoutBtn" class="btn-signin">Logout</button>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle" id="navToggle"><i class="fas fa-bars"></i></button>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -40,18 +46,65 @@
         <div class="container">
             <h1>My Courses</h1>
             <p>Manage your courses here</p>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px; margin: 20px 0;">
+                <a href="course-builder.html" class="btn btn-primary"><i class="fas fa-plus"></i> Create Course</a>
+                <a href="create-quiz.html" class="btn btn-secondary"><i class="fas fa-clipboard-list"></i> Create Quiz</a>
+                <a href="teacher-upload.html" class="btn btn-secondary"><i class="fas fa-upload"></i> Upload File</a>
+            </div>
             <div class="card">
-                <p>Course management coming soon...</p>
+                <h2>Courses</h2>
+                <div id="coursesList" class="activity-list"></div>
+            </div>
+            <div class="card">
+                <h2>Quizzes</h2>
+                <div id="quizzesList" class="activity-list"></div>
             </div>
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        document.getElementById('navToggle')?.addEventListener('click', () => {
-            document.getElementById('navMenu')?.classList.toggle('active');
+        const row = (key, item, note) => `
+            <div class="activity-item" style="flex-wrap: wrap;">
+                <i class="fas ${subjectIcon(item.subject)}" style="color: #6d28d9;"></i>
+                <div style="flex: 1; min-width: 200px;">
+                    <strong>${esc(item.title)}</strong>
+                    <p style="color: #6b7280; margin: 5px 0 0 0;">${esc(item.subject)} • ${note} ${statusLabel(item.status)}</p>
+                </div>
+                <button class="btn btn-primary btn-sm" onclick="view('${key}', '${item.id}')">View</button>
+                <button class="btn btn-secondary btn-sm" onclick="removeItem('${key}', '${item.id}')">Delete</button>
+            </div>`;
+
+        Store.live(() => {
+            const mine = key => Store.list(key).filter(item => item.teacherId === Store.user().id)
+                .sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+            document.getElementById('coursesList').innerHTML = mine('courses').map(c =>
+                row('courses', c, `${c.grade ? `Grade ${esc(c.grade)} • ` : ''}${(c.modules || []).length} modules •`)).join('') || '<p>No courses yet.</p>';
+            document.getElementById('quizzesList').innerHTML = mine('quizzes').map(q =>
+                row('quizzes', q, `${q.questions.length} questions • ${q.timeLimit} minutes •`)).join('') || '<p>No quizzes yet.</p>';
         });
+
+        function view(key, id) {
+            const item = Store.list(key).find(x => x.id === id);
+            openDialog(item.title, key === 'courses'
+                ? `<p>${esc(item.description)}</p>` + (item.modules || []).map((m, i) => `
+                    <h3 style="margin-top: 15px;">Module ${i + 1}: ${esc(m.title)}</h3>
+                    <p style="color: #6b7280;">${esc(m.description)}</p>
+                    <p style="white-space: pre-wrap;">${esc(m.content)}</p>`).join('')
+                : item.questions.map((q, i) => `
+                    <p style="margin-top: 15px;"><strong>${i + 1}. ${esc(q.question)}</strong></p>
+                    ${Object.entries(q.options).map(([k, text]) => `
+                        <p style="margin: 4px 0 0 15px; ${k === String(q.correctAnswer) ? 'color: #059669; font-weight: 600;' : ''}">${esc(k)}. ${esc(text)}</p>`).join('')}`).join(''));
+        }
+
+        async function removeItem(key, id) {
+            if (!confirm('Delete this? Students will no longer see it.')) return;
+            await reportSave(Store.save(key, Store.list(key).filter(x => x.id !== id)));
+            Store.refresh().catch(() => {});
+        }
     </script>
 </body>
 </html>

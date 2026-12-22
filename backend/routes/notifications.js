@@ -1,59 +1,24 @@
 const express = require('express');
 const router = express.Router();
 const User = require('../models/User');
+const Notification = require('../models/Notification');
 const auth = require('../middleware/auth');
+const { HttpError, handle, requireId } = require('../utils');
 
-// FR09: Send notification (Email/SMS/In-App)
-router.post('/send', auth, async (req, res) => {
-  try {
-    const { userId, type, message, channel, subject } = req.body;
-    const user = await User.findById(userId);
-    
-    if (!user) {
-      return res.status(404).json({ message: 'User not found' });
-    }
+// FR09: only in-app notifications are delivered. Email and SMS need a paid
+// provider, so asking for them fails instead of reporting a false success.
+router.post('/send', auth, auth.requireRole('teacher', 'admin'), handle(async (req, res) => {
+  const { userId, message, channel = 'in-app', subject } = req.body;
+  if (channel !== 'in-app') throw new HttpError(501, `${channel} notifications are not set up on this server`);
+  if (!(await User.exists({ _id: requireId(userId, 'user') }))) throw new HttpError(404, 'User not found');
+  const notification = await Notification.create({ userId, title: subject, message });
+  res.json({ success: true, message: 'Notification sent', result: { success: true, channel, id: notification._id } });
+}));
 
-    let result = { success: true, channel };
-
-    // Email notification (SendGrid/AWS SES integration point)
-    if (channel === 'email') {
-      // TODO: Integrate SendGrid or AWS SES
-      // const sgMail = require('@sendgrid/mail');
-      // sgMail.setApiKey(process.env.SENDGRID_API_KEY);
-      // await sgMail.send({ to: user.email, from: 'noreply@ssplp.org', subject, text: message });
-      console.log(`📧 Email to ${user.email}: ${subject} - ${message}`);
-      result.email = user.email;
-    }
-
-    // SMS notification (Twilio integration point)
-    if (channel === 'sms' && user.phone) {
-      // TODO: Integrate Twilio
-      // const twilio = require('twilio')(process.env.TWILIO_SID, process.env.TWILIO_TOKEN);
-      // await twilio.messages.create({ body: message, to: user.phone, from: process.env.TWILIO_PHONE });
-      console.log(`📱 SMS to ${user.phone}: ${message}`);
-      result.phone = user.phone;
-    }
-
-    // In-app notification (stored in database)
-    if (channel === 'in-app') {
-      // Store notification in user's notification array or separate collection
-      result.stored = true;
-    }
-    
-    res.json({ success: true, message: 'Notification sent', result });
-  } catch (error) {
-    res.status(500).json({ message: 'Failed to send notification', error: error.message });
-  }
-});
-
-// Get user notifications
-router.get('/:userId', auth, async (req, res) => {
-  try {
-    // TODO: Fetch from notifications collection
-    res.json({ notifications: [] });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/:userId', auth, handle(async (req, res) => {
+  if (req.params.userId !== req.user.id) throw new HttpError(403, 'You can only read your own notifications');
+  const notifications = await Notification.find({ userId: req.user._id }).sort({ timestamp: -1 }).limit(100);
+  res.json({ notifications });
+}));
 
 module.exports = router;

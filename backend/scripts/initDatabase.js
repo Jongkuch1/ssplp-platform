@@ -1,176 +1,56 @@
+// Adds sample lessons, a quiz and an assignment from the demo teacher.
+// It never deletes anything, and skips items that are already there.
+// Run createDemoAccounts.js first.
+const path = require('path');
+require('dotenv').config({ path: path.join(__dirname, '../.env') });
 const mongoose = require('mongoose');
-const bcrypt = require('bcryptjs');
-require('dotenv').config();
-
 const User = require('../models/User');
-const LearningModule = require('../models/LearningModule');
+const Course = require('../models/Course');
 const Quiz = require('../models/Quiz');
+const Assignment = require('../models/Assignment');
 
-const connectDB = async () => {
-  try {
-    await mongoose.connect(process.env.MONGODB_URI);
-    console.log('MongoDB Connected');
-  } catch (error) {
-    console.error('Database connection error:', error);
+async function add(Model, doc) {
+  if (await Model.exists({ title: doc.title })) return console.log(`Already there: ${doc.title}`);
+  await Model.create({ ...doc, status: 'approved' });
+  console.log(`✅ Added: ${doc.title}`);
+}
+
+async function run() {
+  await mongoose.connect(process.env.MONGODB_URI);
+  const teacher = await User.findOne({ email: 'teacher@ssplp.org' });
+  if (!teacher) throw new Error('Run createDemoAccounts.js first');
+  const teacherId = teacher._id;
+
+  await add(Course, {
+    title: 'Introduction to Algebra', subject: 'Mathematics', grade: '10', teacherId,
+    description: 'Learn the fundamentals of algebraic expressions and equations.',
+    modules: [
+      {
+        title: 'Using letters for numbers', description: 'What a variable is',
+        content: 'A variable is a letter that stands for a number we do not know yet.\n\nIn x + 5 = 15, the letter x stands for the number that makes the statement true. Here x = 10, because 10 + 5 = 15.'
+      },
+      {
+        title: 'Solving simple equations', description: 'Keep both sides balanced',
+        content: 'Whatever you do to one side of an equation, do to the other.\n\nExample: 2x + 5 = 15\nTake 5 from both sides: 2x = 10\nDivide both sides by 2: x = 5'
+      }
+    ]
+  });
+  await add(Quiz, {
+    title: 'Algebra Basics Quiz', subject: 'Mathematics', grade: '10', teacherId, timeLimit: 15,
+    questions: [
+      { question: 'What is the value of x in 2x + 5 = 15?', options: { A: '5', B: '10', C: '7.5', D: '2.5' }, correctAnswer: 'A' },
+      { question: 'Simplify: 3x + 2x - x', options: { A: '5x', B: '4x', C: '6x', D: '2x' }, correctAnswer: 'B' }
+    ]
+  });
+  await add(Assignment, {
+    title: 'Algebra Problem Set', subject: 'Mathematics', grade: '10', teacherId, totalPoints: 20,
+    instructions: 'Solve 3x - 4 = 11 and show each step.', dueDate: new Date(Date.now() + 14 * 86400000)
+  });
+}
+
+run()
+  .then(() => process.exit(0))
+  .catch(error => {
+    console.error('❌ Error adding sample content:', error.message);
     process.exit(1);
-  }
-};
-
-const initializeDatabase = async () => {
-  try {
-    await connectDB();
-
-    // Clear existing data
-    await User.deleteMany({});
-    await LearningModule.deleteMany({});
-    await Quiz.deleteMany({});
-
-    console.log('Creating demo users...');
-
-    // Create demo users
-    const adminUser = await User.create({
-      name: 'Administrator',
-      email: 'admin@ssplp.edu.ss',
-      password: 'password123',
-      role: 'administrator'
-    });
-
-    const teacherUser = await User.create({
-      name: 'Teacher John',
-      email: 'teacher@ssplp.edu.ss',
-      password: 'password123',
-      role: 'teacher',
-      subjects: ['Mathematics', 'Physics']
-    });
-
-    const studentUser = await User.create({
-      name: 'Student Mary',
-      email: 'student@ssplp.edu.ss',
-      password: 'password123',
-      role: 'student',
-      grade: 'S3',
-      subjects: ['Mathematics', 'English Language', 'Biology', 'Chemistry', 'Physics']
-    });
-
-    console.log('Creating sample learning modules...');
-
-    // Create sample learning modules
-    const mathModule = await LearningModule.create({
-      title: 'Introduction to Algebra',
-      subject: 'Mathematics',
-      grade: 'S3',
-      description: 'Learn the fundamentals of algebraic expressions and equations',
-      content: 'Algebra is a branch of mathematics dealing with symbols and the rules for manipulating those symbols...',
-      difficulty: 'Intermediate',
-      estimatedDuration: 45,
-      objectives: [
-        'Understand algebraic expressions',
-        'Solve linear equations',
-        'Apply algebraic concepts to real-world problems'
-      ],
-      resources: [
-        {
-          type: 'video',
-          title: 'Algebra Basics Video',
-          url: 'https://example.com/algebra-video',
-          description: 'Introduction video covering basic concepts'
-        }
-      ],
-      createdBy: teacherUser._id
-    });
-
-    const englishModule = await LearningModule.create({
-      title: 'Essay Writing Techniques',
-      subject: 'English Language',
-      grade: 'S3',
-      description: 'Master the art of writing compelling essays',
-      content: 'Essay writing is a fundamental skill that involves organizing thoughts and presenting arguments clearly...',
-      difficulty: 'Intermediate',
-      estimatedDuration: 60,
-      objectives: [
-        'Structure essays effectively',
-        'Develop strong arguments',
-        'Use proper grammar and vocabulary'
-      ],
-      createdBy: teacherUser._id
-    });
-
-    console.log('Creating sample quizzes...');
-
-    // Create sample quizzes
-    await Quiz.create({
-      title: 'Algebra Basics Quiz',
-      subject: 'Mathematics',
-      grade: 'S3',
-      description: 'Test your understanding of basic algebraic concepts',
-      questions: [
-        {
-          question: 'What is the value of x in the equation 2x + 5 = 15?',
-          type: 'multiple-choice',
-          options: [
-            { text: '5', isCorrect: true },
-            { text: '10', isCorrect: false },
-            { text: '7.5', isCorrect: false },
-            { text: '2.5', isCorrect: false }
-          ],
-          explanation: 'Subtract 5 from both sides: 2x = 10, then divide by 2: x = 5',
-          points: 2
-        },
-        {
-          question: 'Simplify: 3x + 2x - x',
-          type: 'multiple-choice',
-          options: [
-            { text: '4x', isCorrect: true },
-            { text: '5x', isCorrect: false },
-            { text: '6x', isCorrect: false },
-            { text: '2x', isCorrect: false }
-          ],
-          explanation: 'Combine like terms: 3x + 2x - x = 5x - x = 4x',
-          points: 2
-        }
-      ],
-      timeLimit: 15,
-      passingScore: 70,
-      maxAttempts: 3,
-      createdBy: teacherUser._id
-    });
-
-    await Quiz.create({
-      title: 'English Grammar Quiz',
-      subject: 'English Language',
-      grade: 'S3',
-      description: 'Test your knowledge of English grammar rules',
-      questions: [
-        {
-          question: 'Which sentence is grammatically correct?',
-          type: 'multiple-choice',
-          options: [
-            { text: 'She don\'t like apples.', isCorrect: false },
-            { text: 'She doesn\'t like apples.', isCorrect: true },
-            { text: 'She not like apples.', isCorrect: false },
-            { text: 'She no like apples.', isCorrect: false }
-          ],
-          explanation: 'Use "doesn\'t" (does not) with third person singular subjects',
-          points: 1
-        }
-      ],
-      timeLimit: 10,
-      passingScore: 60,
-      maxAttempts: 5,
-      createdBy: teacherUser._id
-    });
-
-    console.log('Database initialized successfully!');
-    console.log('\nDemo Accounts:');
-    console.log('Administrator: admin@ssplp.edu.ss / password123');
-    console.log('Teacher: teacher@ssplp.edu.ss / password123');
-    console.log('Student: student@ssplp.edu.ss / password123');
-
-    process.exit(0);
-  } catch (error) {
-    console.error('Error initializing database:', error);
-    process.exit(1);
-  }
-};
-
-initializeDatabase();
+  });

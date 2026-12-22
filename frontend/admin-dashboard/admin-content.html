@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Content Approval - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -17,25 +18,25 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="admin-dashboard.html" class="nav-link">Home</a>
-                <a href="admin-users.html" class="nav-link">Users</a>
-                <a href="admin-content.html" class="nav-link active">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link">Reports</a>
-                <a href="admin-settings.html" class="nav-link">System Settings</a>
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link active" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
                 <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
-                    <div id="navProfilePic" style="width: 32px; height: 32px; border-radius: 50%; background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 2px solid #6d28d9;">A</div>
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
-                <button id="logoutBtn" class="btn-signin">Logout</button>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle" id="navToggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -52,105 +53,60 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const profilePic = document.getElementById('navProfilePic');
-            if (currentUser.profilePic) {
-                profilePic.innerHTML = `<img src="${currentUser.profilePic}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-            } else if (currentUser.name) {
-                const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-                profilePic.textContent = initials;
-            }
-            
-            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
-            const quizzes = JSON.parse(localStorage.getItem('quizzes') || '[]');
-            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            
-            const pending = [];
-            
-            courses.filter(c => c.status === 'pending').forEach(c => {
-                const teacher = users.find(u => u.id === c.teacherId);
-                pending.push({
-                    type: 'course',
-                    id: c.id,
-                    title: c.title,
-                    subject: c.subject,
-                    teacher: teacher ? teacher.name : 'Unknown',
-                    date: c.createdAt
-                });
-            });
-            
-            quizzes.filter(q => q.status === 'pending').forEach(q => {
-                const teacher = users.find(u => u.id === q.teacherId);
-                pending.push({
-                    type: 'quiz',
-                    id: q.id,
-                    title: q.title,
-                    subject: q.subject,
-                    teacher: teacher ? teacher.name : 'Unknown',
-                    date: q.createdAt
-                });
-            });
-            
-            assignments.filter(a => a.status === 'pending').forEach(a => {
-                const teacher = users.find(u => u.id === a.teacherId);
-                pending.push({
-                    type: 'assignment',
-                    id: a.id,
-                    title: a.title,
-                    subject: a.subject,
-                    teacher: teacher ? teacher.name : 'Unknown',
-                    date: a.createdAt
-                });
-            });
-            
-            const container = document.getElementById('pendingList');
-            
-            if (pending.length === 0) {
-                container.innerHTML = '<p style="text-align: center; color: #6b7280; padding: 40px;">No pending approvals</p>';
-            } else {
-                container.innerHTML = pending.map(item => `
-                    <div class="activity-item" style="padding: 15px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 15px;">
-                        <i class="fas ${item.type === 'course' ? 'fa-book' : item.type === 'quiz' ? 'fa-question-circle' : 'fa-file-alt'}" style="color: #f59e0b; font-size: 1.5rem;"></i>
-                        <div style="flex: 1;">
-                            <strong>${item.title}</strong>
-                            <p style="margin: 5px 0; color: #6b7280;">${item.subject} • By ${item.teacher} • ${new Date(item.date).toLocaleString()}</p>
-                        </div>
-                        <div style="display: flex; gap: 10px;">
-                            <button class="btn btn-primary btn-sm" onclick="approveContent('${item.type}', ${item.id})">Approve</button>
-                            <button class="btn btn-secondary btn-sm" onclick="rejectContent('${item.type}', ${item.id})">Reject</button>
-                        </div>
+        const ICONS = { courses: 'fa-book', quizzes: 'fa-question-circle', assignments: 'fa-file-alt', resources: 'fa-file-upload' };
+
+        Store.live(() => {
+            document.getElementById('pendingList').innerHTML = pendingContent().map(item => `
+                <div class="activity-item" style="padding: 15px; border-bottom: 1px solid #e5e7eb; display: flex; flex-wrap: wrap; align-items: center; gap: 15px;">
+                    <i class="fas ${ICONS[item.key]}" style="color: #f59e0b; font-size: 1.5rem;"></i>
+                    <div style="flex: 1; min-width: 200px;">
+                        <strong>${esc(item.title)}</strong>
+                        <p style="margin: 5px 0; color: #6b7280;">${esc(item.subject)} • By ${nameOf(item.teacherId, 'Unknown')} • ${formatDateTime(item.createdAt || item.uploadedAt)}</p>
                     </div>
-                `).join('');
-            }
+                    <div style="display: flex; gap: 10px;">
+                        <button class="btn btn-secondary btn-sm" onclick="preview('${item.key}', '${item.id}')">Preview</button>
+                        <button class="btn btn-primary btn-sm" onclick="decide('${item.key}', '${item.id}', true)">Approve</button>
+                        <button class="btn btn-secondary btn-sm" onclick="decide('${item.key}', '${item.id}', false)">Reject</button>
+                    </div>
+                </div>
+            `).join('') || '<p style="text-align: center; color: #6b7280; padding: 40px;">No pending approvals</p>';
         });
-        
-        function approveContent(type, id) {
-            const key = type === 'course' ? 'courses' : type === 'quiz' ? 'quizzes' : 'assignments';
-            const items = JSON.parse(localStorage.getItem(key) || '[]');
-            const item = items.find(i => i.id === id);
-            if (item) {
-                item.status = 'active';
-                localStorage.setItem(key, JSON.stringify(items));
-                alert('Content approved!');
-                location.reload();
+
+        function preview(key, id) {
+            const item = Store.list(key).find(x => x.id === id);
+            if (key === 'resources') {
+                Store.openResource(id).catch(error => alert(error.message));
+                return;
             }
+            const parts = {
+                courses: () => (item.modules || []).map((m, i) => `
+                    <h3 style="margin-top: 15px;">Module ${i + 1}: ${esc(m.title)}</h3>
+                    <p style="color: #6b7280;">${esc(m.description)}</p><p style="white-space: pre-wrap;">${esc(m.content)}</p>`),
+                quizzes: () => item.questions.map((q, i) => `
+                    <p style="margin-top: 15px;"><strong>${i + 1}. ${esc(q.question)}</strong></p>
+                    ${Object.entries(q.options).map(([k, text]) =>
+                        `<p style="margin: 4px 0 0 15px; ${k === String(q.correctAnswer) ? 'color: #059669; font-weight: 600;' : ''}">${esc(k)}. ${esc(text)}</p>`).join('')}`),
+                assignments: () => [`<p>Due ${formatDateTime(item.dueDate)} • ${item.totalPoints} points</p>`,
+                    ...(item.questions || []).map((q, i) => `<p style="margin-top: 10px;">${i + 1}. ${esc(questionText(q))}</p>`)]
+            };
+            openDialog(item.title, `<p style="white-space: pre-wrap;">${esc(item.instructions || item.description)}</p>${parts[key]().join('')}`);
         }
-        
-        function rejectContent(type, id) {
-            const key = type === 'course' ? 'courses' : type === 'quiz' ? 'quizzes' : 'assignments';
-            const items = JSON.parse(localStorage.getItem(key) || '[]');
-            const item = items.find(i => i.id === id);
-            if (item) {
-                item.status = 'rejected';
-                localStorage.setItem(key, JSON.stringify(items));
-                alert('Content rejected!');
-                location.reload();
+
+        async function decide(key, id, approved) {
+            let rejectionReason;
+            if (!approved && key === 'resources') {
+                rejectionReason = prompt('Why is this file rejected? The teacher will see this.');
+                if (!rejectionReason?.trim()) return;
             }
+            const status = approved ? (key === 'resources' ? 'approved' : 'active') : 'rejected';
+            const items = Store.list(key).map(x => (x.id === id ? { ...x, status, rejectionReason } : x));
+            await reportSave(Store.save(key, items), approved ? 'Content approved!' : 'Content rejected!');
+            Store.refresh().catch(() => {});
         }
     </script>
 </body>

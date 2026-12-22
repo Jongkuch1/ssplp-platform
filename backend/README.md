@@ -23,10 +23,15 @@ net start MongoDB
 ```
 
 ### 3. Configure Environment
-The `.env` file is already configured with:
+Copy `.env.example` to `.env` and fill in:
 - PORT: 5000
-- MONGODB_URI: mongodb://localhost:27017/ssplp
-- JWT_SECRET: (secure token)
+- MONGODB_URI: for example mongodb://127.0.0.1:27017/ssplp
+- JWT_SECRET: a long random value
+
+Then create the demo accounts (password `password123`):
+```bash
+node scripts/createDemoAccounts.js
+```
 
 ### 4. Start Backend Server
 ```bash
@@ -37,16 +42,29 @@ npm run dev
 npm start
 ```
 
-Server will run on: http://localhost:5000
+The API and all the pages run on: http://localhost:5000
+
+### 5. Run the Tests
+```bash
+MONGODB_TEST_URI=mongodb://127.0.0.1:27017/ssplp-test npm test
+```
 
 ## API Endpoints
+
+Everything except register, login and health needs the header `Authorization: Bearer <token>`.
+
+### Used by the dashboards
+- GET `/api/sync` - Everything the signed-in person can see
+- POST `/api/sync` - Save changes. What each role may change is checked in `services/platform.js`
 
 ### Authentication
 - POST `/api/auth/register` - Register new user
 - POST `/api/auth/login` - Login user
+- PUT `/api/auth/password` - Change your own password
 
 ### Users
-- GET `/api/users` - Get all users
+- GET `/api/users` - Get the users you can see
+- POST `/api/users` - Create an account (admin)
 - GET `/api/users/:id` - Get user by ID
 - PUT `/api/users/:id` - Update user profile
 
@@ -81,12 +99,7 @@ curl -X POST http://localhost:5000/api/auth/register \
 
 ## Frontend Integration
 
-The frontend is already configured to connect to the backend via `frontend/js/api.js`.
-
-All API calls will automatically:
-- Use the correct backend URL (http://localhost:5000/api)
-- Include authentication tokens
-- Handle errors properly
+Each dashboard loads and saves through `js/core/api.js` and `js/core/store.js`. They use the server that served the page.
 
 ## Troubleshooting
 
@@ -96,8 +109,8 @@ All API calls will automatically:
 
 ### Port Already in Use
 - Change PORT in `.env` file
-- Update API_URL in `frontend/js/api.js`
+- Open the site on the new port
 
 ### CORS Errors
 - Backend already configured with CORS
-- Ensure frontend is served from a web server (not file://)
+- Open the site from the server (http://localhost:5000), not from file://

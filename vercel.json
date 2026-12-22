@@ -1,11 +1,29 @@
 {
   "version": 2,
+  "outputDirectory": ".",
   "functions": {
     "api/index.js": {
       "memory": 1024,
       "maxDuration": 30
     }
   },
+  "redirects": [
+    {
+      "source": "/student",
+      "destination": "/student/index.html",
+      "permanent": false
+    },
+    {
+      "source": "/teacher",
+      "destination": "/teacher/index.html",
+      "permanent": false
+    },
+    {
+      "source": "/admin",
+      "destination": "/admin/index.html",
+      "permanent": false
+    }
+  ],
   "rewrites": [
     {
       "source": "/api/:path*",
@@ -20,24 +38,12 @@
       "destination": "/frontend/student-dashboard/:path*"
     },
     {
-      "source": "/student",
-      "destination": "/frontend/student-dashboard/index.html"
-    },
-    {
       "source": "/teacher/:path*",
       "destination": "/frontend/teacher-dashboard/:path*"
     },
     {
-      "source": "/teacher",
-      "destination": "/frontend/teacher-dashboard/index.html"
-    },
-    {
       "source": "/admin/:path*",
       "destination": "/frontend/admin-dashboard/:path*"
-    },
-    {
-      "source": "/admin",
-      "destination": "/frontend/admin-dashboard/index.html"
     },
     {
       "source": "/",

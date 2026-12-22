@@ -7,7 +7,10 @@ const assignmentSchema = new mongoose.Schema({
   teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   description: String,
   dueDate: Date,
-  questions: [String],
+  instructions: String,
+  totalPoints: { type: Number, min: 1, default: 100 },
+  // Older records hold plain strings, newer ones { text, type, points }.
+  questions: [mongoose.Schema.Types.Mixed],
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },
   createdAt: { type: Date, default: Date.now }
 });

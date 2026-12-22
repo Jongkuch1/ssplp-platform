@@ -2,43 +2,34 @@ const express = require('express');
 const router = express.Router();
 const AdaptiveProfile = require('../models/AdaptiveProfile');
 const auth = require('../middleware/auth');
+const { HttpError, handle, requireId, pick } = require('../utils');
 
 // Get adaptive profile for student
-router.get('/:studentId', auth, async (req, res) => {
-  try {
-    const profiles = await AdaptiveProfile.find({ studentId: req.params.studentId });
-    res.json(profiles);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/:studentId', auth, auth.requireSelfOrStaff('studentId'), handle(async (req, res) => {
+  res.json(await AdaptiveProfile.find({ studentId: requireId(req.params.studentId) }));
+}));
 
 // Get adaptive profile for specific subject
-router.get('/:studentId/:subject', auth, async (req, res) => {
-  try {
-    const profile = await AdaptiveProfile.findOne({ 
-      studentId: req.params.studentId,
-      subject: req.params.subject
-    });
-    res.json(profile || { performance: 0.5, difficulty: 'intermediate' });
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
-  }
-});
+router.get('/:studentId/:subject', auth, auth.requireSelfOrStaff('studentId'), handle(async (req, res) => {
+  const profile = await AdaptiveProfile.findOne({
+    studentId: requireId(req.params.studentId), subject: req.params.subject
+  });
+  res.json(profile || { performance: 0.5, difficulty: 'intermediate' });
+}));
 
 // Update adaptive profile
-router.post('/', auth, async (req, res) => {
-  try {
-    const { studentId, subject, performance, difficulty } = req.body;
-    const profile = await AdaptiveProfile.findOneAndUpdate(
-      { studentId, subject },
-      { performance, difficulty, lastUpdated: Date.now() },
-      { upsert: true, new: true }
-    );
-    res.json(profile);
-  } catch (error) {
-    res.status(500).json({ message: 'Server error', error: error.message });
+router.post('/', auth, handle(async (req, res) => {
+  const { studentId, subject } = req.body;
+  if (studentId !== req.user.id && req.user.role === 'student') {
+    throw new HttpError(403, 'You can only update your own profile');
   }
-});
+  if (typeof subject !== 'string' || !subject) throw new HttpError(400, 'Subject is required');
+  const profile = await AdaptiveProfile.findOneAndUpdate(
+    { studentId: requireId(studentId, 'student'), subject },
+    { ...pick(req.body, ['performance', 'difficulty']), lastUpdated: Date.now() },
+    { upsert: true, new: true, runValidators: true, setDefaultsOnInsert: true }
+  );
+  res.json(profile);
+}));
 
 module.exports = router;

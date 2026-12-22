@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Progress Tracking - SSPLP Admin</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -12,16 +13,31 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="admin-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="admin-dashboard.html" class="nav-link">Dashboard</a>
-                <a href="admin-progress-tracking.html" class="nav-link active">Progress Tracking</a>
-                <a href="admin-users.html" class="nav-link">Users</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link active" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -76,66 +92,46 @@
         </div>
     </section>
 
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const students = users.filter(u => u.role === 'student');
-            const resources = JSON.parse(localStorage.getItem('resources') || '[]');
-            const resourceAccess = JSON.parse(localStorage.getItem('resourceAccess') || '[]');
-            const quizAttempts = JSON.parse(localStorage.getItem('quizAttempts') || '[]');
+        Store.live(() => {
+            const students = Store.list('users').filter(u => u.role === 'student');
+            const resources = Store.list('resources');
+            const visits = Store.list('resourceAccess');
+            const attempts = marked(Store.list('quizAttempts'));
+            const minutes = list => list.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
 
-            // Stats
             document.getElementById('totalStudents').textContent = students.length;
             document.getElementById('totalResources').textContent = resources.length;
-            document.getElementById('totalAccess').textContent = resourceAccess.length;
-            
-            const avgTime = resourceAccess.length > 0 
-                ? Math.round(resourceAccess.reduce((sum, a) => sum + (a.timeSpent || 0), 0) / resourceAccess.length)
-                : 0;
-            document.getElementById('avgTime').textContent = avgTime;
+            document.getElementById('totalAccess').textContent = visits.length;
+            document.getElementById('avgTime').textContent = average(visits.map(v => v.timeSpent || 0));
 
-            // Student activity
-            const tbody = document.getElementById('studentActivity');
-            tbody.innerHTML = students.map(s => {
-                const access = resourceAccess.filter(a => a.studentId === s.id);
-                const attempts = quizAttempts.filter(a => a.studentId === s.id);
-                const avgScore = attempts.length > 0 
-                    ? Math.round(attempts.reduce((sum, a) => sum + a.score, 0) / attempts.length)
-                    : 0;
-                const totalTime = access.reduce((sum, a) => sum + (a.timeSpent || 0), 0);
-
+            document.getElementById('studentActivity').innerHTML = students.map(student => {
+                const mine = visits.filter(v => v.studentId === student.id);
+                const taken = attempts.filter(a => a.studentId === student.id);
                 return `
                     <tr style="border-bottom: 1px solid #e5e7eb;">
-                        <td style="padding: 10px;">${s.name}</td>
-                        <td style="padding: 10px;">${access.length}</td>
-                        <td style="padding: 10px;">${totalTime}</td>
-                        <td style="padding: 10px;">${attempts.length}</td>
-                        <td style="padding: 10px;">${avgScore}%</td>
-                    </tr>
-                `;
-            }).join('');
+                        <td style="padding: 10px;">${esc(student.name)}</td>
+                        <td style="padding: 10px;">${mine.length}</td>
+                        <td style="padding: 10px;">${minutes(mine)}</td>
+                        <td style="padding: 10px;">${taken.length}</td>
+                        <td style="padding: 10px;">${taken.length ? average(taken.map(a => a.score)) + '%' : 'No data'}</td>
+                    </tr>`;
+            }).join('') || '<tr><td colspan="5" style="padding: 10px;">No students yet</td></tr>';
 
-            // Subject usage
-            const subjectStats = {};
-            resourceAccess.forEach(a => {
-                const resource = resources.find(r => r.id === a.resourceId);
-                if (resource) {
-                    if (!subjectStats[resource.subject]) {
-                        subjectStats[resource.subject] = { views: 0, time: 0 };
-                    }
-                    subjectStats[resource.subject].views++;
-                    subjectStats[resource.subject].time += a.timeSpent || 0;
-                }
+            const bySubject = {};
+            visits.forEach(visit => {
+                const resource = resources.find(r => r.id === visit.resourceId);
+                if (resource) (bySubject[resource.subject] ||= []).push(visit);
             });
-
-            const subjectContainer = document.getElementById('subjectUsage');
-            subjectContainer.innerHTML = Object.entries(subjectStats).map(([subject, stats]) => `
+            document.getElementById('subjectUsage').innerHTML = Object.entries(bySubject).map(([subject, list]) => `
                 <div style="padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px;">
-                    <h3 style="margin: 0 0 10px 0;">${subject}</h3>
+                    <h3 style="margin: 0 0 10px 0;">${esc(subject)}</h3>
                     <p style="color: #6b7280; margin: 5px 0;">
-                        <i class="fas fa-eye"></i> ${stats.views} views • 
-                        <i class="fas fa-clock"></i> ${stats.time} minutes total
+                        <i class="fas fa-eye"></i> ${list.length} views • <i class="fas fa-clock"></i> ${minutes(list)} minutes total
                     </p>
                 </div>
             `).join('') || '<p style="color: #6b7280;">No activity yet</p>';

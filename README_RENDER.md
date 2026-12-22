@@ -1,29 +1,20 @@
-# Deploying SSPLP Backend to Render
+# Deploying SSPLP to Render
 
-This file describes the recommended Render settings to deploy the backend Express app in this repository.
-
-Recommended (preferred): deploy the `backend` as a Render Web Service
+One Render Web Service runs the API and all the pages.
 
 - In Render dashboard → New → Web Service → Connect your GitHub repo.
 - Branch: `main`
-- Root Directory: `backend` (preferred) OR leave empty and use the root `package.json` (alternate below).
+- Root Directory: leave empty. The root `package.json` also installs the backend's packages.
 - Build Command: `npm install`
-- Start Command: `npm start`  # `backend/package.json` defines `start: node server.js`
+- Start Command: `npm start`
 - Environment:
   - Add `MONGODB_URI` with your MongoDB connection string.
-  - Add any other secrets (JWT secret, email creds, etc.) via Render's Environment tab.
+  - Add `JWT_SECRET`, a long random value. Sign-in does not work without it.
+  - Add `NODE_ENV` with the value `production`.
 
 Notes:
 - The backend listens on `process.env.PORT || 5000`. Render provides `PORT` automatically.
-- Health check path: `GET /api/health` returns `{ status: 'OK' }`.
-- If you choose Root Directory = `backend`, Render will run `npm install` and `npm start` inside `backend`.
-
-Alternate: keep deploy from repository root (we added a root `package.json`)
-
-- Root `package.json` runs a `postinstall` that installs backend dependencies and a `start` script that runs `node backend/server.js`.
-- In Render, if you keep Root Directory empty:
-  - Build Command: `npm install`
-  - Start Command: `npm start`
+- Health check path: `GET /api/health` returns `"status": "OK"`, or an error (503) when the database cannot be reached.
 
 Optional: `render.yaml` (Infrastructure-as-code)
 
@@ -32,15 +23,14 @@ You can create a `render.yaml` to declare the service configuration. A minimal e
 ```yaml
 services:
   - type: web
-    name: ssplp-backend
-    env: node
+    name: ssplp-platform
+    runtime: node
     region: oregon
     branch: main
     buildCommand: "npm install"
     startCommand: "npm start"
     plan: free
-    repository: https://github.com/Jongkuch1/ssplp-platform
-    root: backend
+    repo: https://github.com/Jongkuch1/ssplp-platform
 ```
 
 Troubleshooting
@@ -51,14 +41,7 @@ Troubleshooting
 Local testing commands
 
 ```bash
-# from repo root
-npm install
-npm start
-
-# or run backend directly
-cd backend
+# from repo root, with your settings in backend/.env
 npm install
 npm start
 ```
-
-If you want, I can also add a `render.yaml` to the repo and push it for you — say "add render.yaml" and I will create and push one.

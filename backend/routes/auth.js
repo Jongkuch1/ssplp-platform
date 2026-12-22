@@ -3,86 +3,76 @@ const router = express.Router();
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
 const User = require('../models/User');
+const AuditLog = require('../models/AuditLog');
+const Setting = require('../models/Setting');
+const auth = require('../middleware/auth');
+const { HttpError, handle, audit } = require('../utils');
+const { findByEmail, createAccount } = require('../services/accounts');
+const { presentUser } = require('../services/platform');
 
-// Register
-router.post('/register', async (req, res) => {
-  try {
-    const { name, email, password, role, grade, subjects } = req.body;
+const LOCK_MINUTES = 15;
 
-    if (!name || !email || !password || !role) {
-      return res.status(400).json({ message: 'Name, email, password, and role are required' });
-    }
+const signToken = user =>
+  jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) {
-      return res.status(400).json({ message: 'Email already registered' });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    
-    const user = new User({
-      name,
-      email,
-      password: hashedPassword,
-      role,
-      grade,
-      subjects
-    });
-
-    await user.save();
-
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
-
-    res.status(201).json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        grade: user.grade,
-        subjects: user.subjects
-      }
-    });
-  } catch (error) {
-    console.error('Registration error:', error);
-    res.status(500).json({ message: 'Server error' });
+router.post('/register', handle(async (req, res) => {
+  // Anyone can reach this route, so it can't hand out admin accounts.
+  // Admins add other admins from Manage Users.
+  if (req.body.role === 'admin') {
+    throw new HttpError(403, 'Administrator accounts are created by an existing administrator');
   }
-});
+  const user = await createAccount(req.body);
+  await audit(req, 'user_registered', { role: user.role }, user.email);
+  res.status(201).json({ token: signToken(user), user: presentUser(user) });
+}));
 
-// Login
-router.post('/login', async (req, res) => {
-  try {
-    const { email, password } = req.body;
-
-    const user = await User.findOne({ email });
-    if (!user) {
-      return res.status(400).json({ message: 'Invalid credentials' });
-    }
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) {
-      return res.status(400).json({ message: 'Invalid credentials' });
-    }
-
-    const token = jwt.sign({ id: user._id, role: user.role }, process.env.JWT_SECRET, { expiresIn: '7d' });
-
-    res.json({
-      token,
-      user: {
-        id: user._id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-        grade: user.grade,
-        subjects: user.subjects,
-        profilePicture: user.profilePicture
-      }
-    });
-  } catch (error) {
-    console.error('Login error:', error);
-    res.status(500).json({ message: 'Server error' });
+router.post('/login', handle(async (req, res) => {
+  const { email, password } = req.body;
+  if (typeof email !== 'string' || typeof password !== 'string') {
+    throw new HttpError(400, 'Email and password are required');
   }
-});
+  const name = email.trim().toLowerCase();
+
+  const settings = (await Setting.findById('system')) || new Setting();
+  const failures = await AuditLog.countDocuments({
+    action: 'login_failed',
+    user: name,
+    ip: req.ip,
+    timestamp: { $gt: new Date(Date.now() - LOCK_MINUTES * 60000) }
+  });
+  if (failures >= settings.maxLoginAttempts) {
+    throw new HttpError(429, `Too many failed attempts. Try again in ${LOCK_MINUTES} minutes.`);
+  }
+
+  const user = await findByEmail(email);
+  if (!user || !(await bcrypt.compare(password, user.password))) {
+    await audit(req, 'login_failed', {}, name);
+    throw new HttpError(400, 'Invalid credentials');
+  }
+  if (user.status === 'inactive') {
+    throw new HttpError(403, 'This account has been deactivated. Contact your administrator.');
+  }
+
+  await User.updateOne({ _id: user._id }, { lastActive: new Date() });
+  await audit(req, 'login', {}, user.email);
+  res.json({ token: signToken(user), user: presentUser(user) });
+}));
+
+router.get('/me', auth, (req, res) => res.json(presentUser(req.account)));
+
+router.put('/password', auth, handle(async (req, res) => {
+  const { currentPassword, newPassword } = req.body;
+  if (typeof newPassword !== 'string' || newPassword.length < 6) {
+    throw new HttpError(400, 'The new password must be at least 6 characters');
+  }
+  const user = await User.findById(req.user._id);
+  if (!(await bcrypt.compare(String(currentPassword ?? ''), user.password))) {
+    throw new HttpError(400, 'The current password is wrong');
+  }
+  user.password = await bcrypt.hash(newPassword, 10);
+  await user.save();
+  await audit(req, 'password_changed');
+  res.json({ message: 'Password changed' });
+}));
 
 module.exports = router;

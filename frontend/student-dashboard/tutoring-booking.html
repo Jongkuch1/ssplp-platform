@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Book Tutoring - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="css/student-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,19 +15,34 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="student-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="student-dashboard.html" class="nav-link">Home</a>
-                <a href="subjects.html" class="nav-link">Subjects</a>
-                <a href="quizzes.html" class="nav-link">Quizzes</a>
-                <a href="tutoring.html" class="nav-link active">Tutoring</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
-                <a href="progress.html" class="nav-link">Progress</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
+                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
+                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="student-resources.html" class="nav-link" data-i18n="resources">Resources</a>
+                <a href="tutoring.html" class="nav-link active" data-i18n="tutoring">Tutoring</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -40,9 +57,13 @@
                         <label>Tutor</label>
                         <select id="tutorSelect" required>
                             <option value="">Select a tutor</option>
-                            <option value="tutor1">Mr. John - Mathematics</option>
-                            <option value="tutor2">Ms. Sarah - English</option>
-                            <option value="tutor3">Dr. Ahmed - Physics</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="subject">Subject</label>
+                        <select id="subject" required>
+                            <option value="">Select a subject</option>
                         </select>
                     </div>
 
@@ -59,7 +80,12 @@
                         <input type="datetime-local" id="datetime" required>
                     </div>
 
-                    <button type="submit" class="btn btn-primary">Book Session</button>
+                    <div class="form-group">
+                        <label for="description">What do you need help with? (Optional)</label>
+                        <textarea id="description" rows="3"></textarea>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary">Request Session</button>
                 </form>
             </div>
 
@@ -70,42 +96,65 @@
         </div>
     </section>
 
-    <script src="js/universal.js"></script>
-    <script src="js/student-features.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        // FR05: Virtual Tutoring Booking
-        function loadSessions() {
-            const sessions = StudentFeatures.getUpcomingSessions();
-            const container = document.getElementById('sessionsList');
-            
-            container.innerHTML = sessions.length ? sessions.map(s => `
-                <div class="session-item">
-                    <div>
-                        <strong>${s.type === 'individual' ? 'Individual' : 'Group'} Session</strong>
-                        <p>${new Date(s.datetime).toLocaleString()}</p>
-                        <small>Status: ${s.status}</small>
-                    </div>
-                    <a href="${s.meetLink}" class="btn btn-primary" target="_blank">
-                        <i class="fas fa-video"></i> Join Session
-                    </a>
-                </div>
-            `).join('') : '<p>No upcoming sessions</p>';
-        }
+        fillSubjects('subject');
 
-        document.getElementById('bookingForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            const tutorId = document.getElementById('tutorSelect').value;
-            const type = document.getElementById('sessionType').value;
-            const datetime = document.getElementById('datetime').value;
-            
-            StudentFeatures.bookTutoring(tutorId, datetime, type);
-            loadSessions();
-            e.target.reset();
+        Store.ready(() => {
+            const select = document.getElementById('tutorSelect');
+            Store.list('users').filter(u => u.role === 'teacher').forEach(teacher => {
+                select.add(new Option([teacher.name, (teacher.subjects || []).join(', ')].filter(Boolean).join(' - '), teacher.id));
+            });
+            select.value = new URLSearchParams(location.search).get('teacher') || '';
         });
 
-        document.addEventListener('DOMContentLoaded', loadSessions);
+        Store.live(() => {
+            document.getElementById('sessionsList').innerHTML = Store.list('bookings').filter(isUpcoming).sort(byTime).map(s => `
+                <div class="session-item" style="display: flex; justify-content: space-between; align-items: center; gap: 10px; padding: 10px 0; border-bottom: 1px solid #e5e7eb;">
+                    <div>
+                        <strong>${esc(s.title)}</strong>
+                        <p>${esc(s.teacherName)} • ${formatDateTime(s.datetime)}</p>
+                    </div>
+                    <div style="display: flex; align-items: center; gap: 10px;">
+                        ${joinButton(s)}
+                        ${s.status === 'requested' ? `<button class="btn btn-secondary btn-sm" onclick="cancelRequest('${s.meetingId}')">Cancel</button>` : ''}
+                    </div>
+                </div>
+            `).join('') || '<p>No upcoming sessions</p>';
+        });
+
+        document.getElementById('bookingForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const form = e.target;
+            const value = id => document.getElementById(id).value;
+            const when = new Date(value('datetime'));
+            if (when < new Date()) {
+                alert('Choose a time in the future.');
+                return;
+            }
+            const user = Store.user();
+            const teacher = Store.list('users').find(u => u.id === value('tutorSelect'));
+            const meeting = {
+                id: newId(), teacherId: teacher.id, teacherName: teacher.name, title: `${value('subject')} session with ${user.name}`,
+                subject: value('subject'), datetime: when.toISOString(), duration: 60, type: value('sessionType'),
+                description: value('description'), students: [{ id: user.id, name: user.name }], meetLink: '', status: 'requested'
+            };
+            const sent = await reportSave(Store.save('scheduledMeetings', [...Store.list('scheduledMeetings'), meeting]),
+                `Request sent. ${teacher.name} will confirm the session and add a link.`);
+            if (sent) form.reset();
+            Store.refresh().catch(() => {});
+        });
+
+        async function cancelRequest(meetingId) {
+            if (!confirm('Cancel this request?')) return;
+            const meetings = Store.list('scheduledMeetings');
+            meetings.find(m => m.id === meetingId).status = 'cancelled';
+            await reportSave(Store.save('scheduledMeetings', meetings));
+            Store.refresh().catch(() => {});
+        }
     </script>
 </body>
 </html>

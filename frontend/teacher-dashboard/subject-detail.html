@@ -5,24 +5,40 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Subject Details - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
     <nav class="navbar">
         <div class="container">
             <div class="nav-brand">
-                <a href="student-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                <a href="teacher-dashboard.html">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="student-dashboard.html" class="nav-link">Home</a>
-                <a href="subjects.html" class="nav-link active">Subjects</a>
-                <a href="student-quizzes.html" class="nav-link">Quizzes</a>
-                <a href="tutoring.html" class="nav-link">Tutoring</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -41,83 +57,55 @@
         </div>
     </section>
 
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            const urlParams = new URLSearchParams(window.location.search);
-            const subject = urlParams.get('subject');
-            
-            if (!subject) {
-                window.location.href = 'subjects.html';
-                return;
-            }
+        const subject = new URLSearchParams(location.search).get('subject');
+        if (!subject) location.replace('subjects.html');
 
+        Store.live(() => {
+            const courses = Store.list('courses').filter(c => c.status === 'active' && c.subject === subject);
             document.getElementById('subjectTitle').textContent = subject;
-            
-            const courses = JSON.parse(localStorage.getItem('courses') || '[]')
-                .filter(c => c.status === 'active' && c.subject === subject);
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            
-            document.getElementById('subjectInfo').textContent = 
+            document.getElementById('subjectInfo').textContent =
                 `${courses.length} ${courses.length === 1 ? 'course' : 'courses'} available`;
-            
-            const container = document.getElementById('coursesContainer');
-            
-            if (courses.length === 0) {
-                container.innerHTML = `
-                    <div class="card" style="text-align: center; padding: 40px;">
-                        <i class="fas fa-book-open" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 20px;"></i>
-                        <h3>No Courses Available</h3>
-                        <p style="color: #64748b;">No courses have been created for this subject yet.</p>
-                    </div>
-                `;
-                return;
-            }
 
-            container.innerHTML = courses.map(course => {
-                const teacher = users.find(u => u.id === course.teacherId);
-                return `
-                    <div class="card">
-                        <h2>${course.title}</h2>
-                        <p style="color: #6b7280; margin: 10px 0;">
-                            <i class="fas fa-graduation-cap"></i> Grade ${course.grade} • 
-                            <i class="fas fa-user"></i> ${teacher ? teacher.name : 'Teacher'}
-                        </p>
-                        <p style="margin: 15px 0;">${course.description || 'No description available'}</p>
-                        
-                        <h3 style="margin-top: 20px; margin-bottom: 10px;">
-                            <i class="fas fa-list"></i> Modules (${course.modules ? course.modules.length : 0})
-                        </h3>
-                        
-                        ${course.modules && course.modules.length > 0 ? `
-                            <div style="display: grid; gap: 10px;">
-                                ${course.modules.map((module, index) => `
-                                    <div style="padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; cursor: pointer; transition: all 0.2s;"
-                                         onmouseover="this.style.borderColor='#6d28d9'; this.style.backgroundColor='#f9fafb'"
-                                         onmouseout="this.style.borderColor='#e5e7eb'; this.style.backgroundColor='white'"
-                                         onclick="viewModule(${course.id}, ${index})">
-                                        <div style="display: flex; justify-content: space-between; align-items: center;">
-                                            <div>
-                                                <strong>Module ${index + 1}: ${module.title}</strong>
-                                                <p style="color: #6b7280; margin: 5px 0; font-size: 0.9rem;">${module.description || 'No description'}</p>
-                                            </div>
-                                            <i class="fas fa-chevron-right" style="color: #6d28d9;"></i>
-                                        </div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        ` : '<p style="color: #64748b;">No modules available yet</p>'}
+            document.getElementById('coursesContainer').innerHTML = courses.map(course => `
+                <div class="card">
+                    <h2>${esc(course.title)}</h2>
+                    <p style="color: #6b7280; margin: 10px 0;">
+                        ${course.grade ? `<i class="fas fa-graduation-cap"></i> Grade ${esc(course.grade)} • ` : ''}
+                        <i class="fas fa-user"></i> ${nameOf(course.teacherId, 'Teacher')}
+                    </p>
+                    <p style="margin: 15px 0;">${esc(course.description || 'No description available')}</p>
+                    <h3 style="margin: 20px 0 10px;"><i class="fas fa-list"></i> Modules (${(course.modules || []).length})</h3>
+                    <div style="display: grid; gap: 10px;">
+                        ${(course.modules || []).map((module, i) => `
+                            <button type="button" onclick="viewModule('${course.id}', ${i})" style="padding: 15px; border: 1px solid #e5e7eb; border-radius: 8px; background: white; cursor: pointer; font: inherit; text-align: left; display: flex; justify-content: space-between; align-items: center;">
+                                <span>
+                                    <strong>Module ${i + 1}: ${esc(module.title)}</strong>
+                                    <span style="display: block; color: #6b7280; margin-top: 5px; font-size: 0.9rem;">${esc(module.description || 'No description')}</span>
+                                </span>
+                                <i class="fas fa-chevron-right" style="color: #6d28d9;"></i>
+                            </button>
+                        `).join('') || '<p style="color: #64748b;">No modules available yet</p>'}
                     </div>
-                `;
-            }).join('');
+                </div>
+            `).join('') || `
+                <div class="card" style="text-align: center; padding: 40px;">
+                    <i class="fas fa-book-open" style="font-size: 3rem; color: #cbd5e1; margin-bottom: 20px;"></i>
+                    <h3>No Courses Available</h3>
+                    <p style="color: #64748b;">No courses have been approved for this subject yet.</p>
+                </div>`;
         });
 
-        function viewModule(courseId, moduleIndex) {
-            const course = JSON.parse(localStorage.getItem('courses') || '[]').find(c => c.id === courseId);
-            if (!course || !course.modules || !course.modules[moduleIndex]) return;
-            
-            const module = course.modules[moduleIndex];
-            alert(`${module.title}\n\n${module.description || 'No description'}\n\nModule content and lessons will be available soon!`);
+        function viewModule(courseId, index) {
+            const module = Store.list('courses').find(c => c.id === courseId)?.modules?.[index];
+            if (!module) return;
+            openDialog(module.title, `
+                <p style="color: #6b7280;">${esc(module.description)}</p>
+                <div style="white-space: pre-wrap; line-height: 1.7; margin-top: 15px;">${esc(module.content || 'The teacher has not written this lesson yet.')}</div>`);
         }
     </script>
 </body>

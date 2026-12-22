@@ -1,49 +1,40 @@
-// Service Worker for offline functionality (FR04, NFR09)
-const CACHE_NAME = 'ssplp-v1';
-const urlsToCache = [
-    '/',
-    '/index.html',
-    '/student-dashboard.html',
-    '/teacher-dashboard.html',
-    '/admin-dashboard.html',
-    '/css/style.css',
-    '/js/app.js',
-    '/offline-sync.html'
+// Lets the pages open offline: the network comes first, and the last good copy
+// is used when there is no connection. Data requests are left alone, because
+// js/core/store.js keeps its own copy of the data.
+const CACHE_NAME = 'ssplp-v2';
+const PAGES = [
+    'index.html', 'login.html', 'teacher-dashboard.html', 'css/style.css', 'logo.svg',
+    'js/core/api.js', 'js/core/store.js', 'js/core/i18n.js', 'js/core/app.js'
 ];
 
-// Install event - cache resources
-self.addEventListener('install', function(event) {
+self.addEventListener('install', event => {
     event.waitUntil(
         caches.open(CACHE_NAME)
-            .then(function(cache) {
-                return cache.addAll(urlsToCache);
-            })
+            .then(cache => Promise.allSettled(PAGES.map(page => cache.add(page))))
+            .then(() => self.skipWaiting())
     );
 });
 
-// Fetch event - serve from cache when offline
-self.addEventListener('fetch', function(event) {
+self.addEventListener('activate', event => {
+    event.waitUntil(
+        caches.keys()
+            .then(names => Promise.all(names.filter(n => n.startsWith('ssplp-') && n !== CACHE_NAME).map(n => caches.delete(n))))
+            .then(() => self.clients.claim())
+    );
+});
+
+self.addEventListener('fetch', event => {
+    const { request } = event;
+    if (request.method !== 'GET' || new URL(request.url).pathname.startsWith('/api/')) return;
     event.respondWith(
-        caches.match(event.request)
-            .then(function(response) {
-                // Return cached version or fetch from network
-                return response || fetch(event.request);
-            }
-        )
+        fetch(request)
+            .then(response => {
+                if (response.ok || response.type === 'opaque') {
+                    const copy = response.clone();
+                    event.waitUntil(caches.open(CACHE_NAME).then(cache => cache.put(request, copy)));
+                }
+                return response;
+            })
+            .catch(async () => (await caches.match(request, { ignoreSearch: true })) || Response.error())
     );
 });
-
-// Background sync for offline data
-self.addEventListener('sync', function(event) {
-    if (event.tag === 'background-sync') {
-        event.waitUntil(syncOfflineData());
-    }
-});
-
-function syncOfflineData() {
-    // Sync offline quiz results, progress, etc.
-    return new Promise((resolve) => {
-        console.log('Syncing offline data...');
-        resolve();
-    });
-}

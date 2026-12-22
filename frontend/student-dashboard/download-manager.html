@@ -5,6 +5,8 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Download Manager - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
+    <link rel="manifest" href="manifest.json">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -12,23 +14,42 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="student-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="student-dashboard.html" class="nav-link">Home</a>
-                <a href="subjects.html" class="nav-link">Subjects</a>
-                <a href="download-manager.html" class="nav-link active">Downloads</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="student-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="subjects.html" class="nav-link" data-i18n="subjects">Subjects</a>
+                <a href="student-quizzes.html" class="nav-link" data-i18n="quizzes">Quizzes</a>
+                <a href="student-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="student-resources.html" class="nav-link active" data-i18n="resources">Resources</a>
+                <a href="tutoring.html" class="nav-link" data-i18n="tutoring">Tutoring</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="progress.html" class="nav-link" data-i18n="progress">Progress</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
     <section class="dashboard">
         <div class="container">
             <h1><i class="fas fa-download"></i> Offline Learning</h1>
-            <p>Download lessons and quizzes to access offline</p>
+            <p>Download lesson files to open them without internet</p>
+            <p id="savedLessons"></p>
 
             <div class="card">
                 <h2>Available for Download</h2>
@@ -36,50 +57,60 @@
             </div>
 
             <div class="card">
-                <h2>Downloaded Content</h2>
+                <h2>Downloaded Files</h2>
                 <div id="downloadedContent"></div>
             </div>
         </div>
     </section>
 
-    <script src="js/api.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        const user = JSON.parse(localStorage.getItem('currentUser'));
-        if (!user) window.location.href = 'login.html';
+        Store.live(render);
 
-        const courses = JSON.parse(localStorage.getItem('courses') || '[]');
-        const quizzes = JSON.parse(localStorage.getItem('quizzes') || '[]');
-        const downloaded = JSON.parse(localStorage.getItem('downloadedAssets') || '[]');
+        function render() {
+            const downloads = readJSON('downloadedAssets', []);
+            const row = (icon, title, note, button = '') => `
+                <div class="activity-item">
+                    <i class="fas ${icon}"></i>
+                    <div style="flex: 1;"><strong>${esc(title)}</strong><p>${esc(note)}</p></div>
+                    ${button}
+                </div>`;
 
-        function downloadContent(type, id) {
-            const item = { type, id, studentId: user.id, downloadedAt: Date.now() };
-            downloaded.push(item);
-            localStorage.setItem('downloadedAssets', JSON.stringify(downloaded));
-            alert('Downloaded successfully! Available offline.');
-            location.reload();
+            document.getElementById('availableContent').innerHTML =
+                Store.list('resources').filter(r => !downloads.some(d => d.id === r.id)).map(r =>
+                    row('fa-file', r.title, `${r.subject} • ${r.type} • ${(r.size / 1048576).toFixed(1)} MB`,
+                        `<button class="btn btn-primary btn-sm" onclick="download('${r.id}', this)">Download</button>`)
+                ).join('') || '<p>No files to download</p>';
+
+            document.getElementById('downloadedContent').innerHTML =
+                downloads.map(d => row('fa-check-circle', d.title, `Downloaded ${formatDate(d.downloadedAt)}`,
+                    `<button class="btn btn-primary btn-sm" onclick="openDownload('${d.id}')">Open</button>`)
+                ).join('') || '<p>No downloaded files</p>';
+
+            document.getElementById('savedLessons').textContent =
+                `${Store.list('courses').length} courses, ${Store.list('quizzes').length} quizzes and ${Store.list('assignments').length} assignments ` +
+                'are already saved on this device and open without internet.';
         }
 
-        document.getElementById('availableContent').innerHTML = [
-            ...courses.map(c => `<div class="activity-item">
-                <i class="fas fa-book"></i>
-                <div><strong>${c.title}</strong><p>${c.subject}</p></div>
-                <button class="btn btn-primary btn-sm" onclick="downloadContent('course', ${c.id})">Download</button>
-            </div>`),
-            ...quizzes.map(q => `<div class="activity-item">
-                <i class="fas fa-question-circle"></i>
-                <div><strong>${q.title}</strong><p>${q.subject}</p></div>
-                <button class="btn btn-primary btn-sm" onclick="downloadContent('quiz', ${q.id})">Download</button>
-            </div>`)
-        ].join('') || '<p>No content available</p>';
+        async function download(id, button) {
+            button.disabled = true;
+            button.textContent = 'Downloading...';
+            try {
+                await Store.saveFile(id);
+                const resource = Store.list('resources').find(r => r.id === id);
+                localStorage.setItem('downloadedAssets', JSON.stringify([
+                    ...readJSON('downloadedAssets', []), { id, title: resource.title, downloadedAt: Date.now() }
+                ]));
+            } catch (error) {
+                alert(error.message);
+            }
+            render();
+        }
 
-        document.getElementById('downloadedContent').innerHTML = downloaded.map(d => {
-            const item = d.type === 'course' ? courses.find(c => c.id === d.id) : quizzes.find(q => q.id === d.id);
-            return `<div class="activity-item">
-                <i class="fas fa-check-circle" style="color: #10b981;"></i>
-                <div><strong>${item?.title || 'Content'}</strong><p>Downloaded ${new Date(d.downloadedAt).toLocaleDateString()}</p></div>
-            </div>`;
-        }).join('') || '<p>No downloaded content</p>';
+        const openDownload = id => Store.openResource(id).catch(error => alert(error.message));
     </script>
 </body>
 </html>

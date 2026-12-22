@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>User Management - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/admin-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,18 +14,31 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="admin-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="admin-dashboard.html" class="nav-link">Home</a>
-                <a href="admin-users.html" class="nav-link active">Users</a>
-                <a href="admin-content.html" class="nav-link">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link">Reports</a>
-                <a href="admin-settings.html" class="nav-link">System Settings</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link active" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -40,7 +54,7 @@
                     <button class="btn btn-secondary" onclick="showImportModal()">
                         <i class="fas fa-file-import"></i> Bulk Import
                     </button>
-                    <button class="btn btn-secondary" onclick="AdminFeatures.exportUsers()">
+                    <button class="btn btn-secondary" onclick="exportUsers()">
                         <i class="fas fa-file-export"></i> Export Users
                     </button>
                 </div>
@@ -81,7 +95,7 @@
     <div id="createUserModal" class="modal" style="display: none;">
         <div class="modal-overlay" onclick="closeModal('createUserModal')"></div>
         <div class="modal-content">
-            <h3>Create User</h3>
+            <h3 id="userFormTitle">Create User</h3>
             <form id="createUserForm">
                 <div class="form-group">
                     <label>Name *</label>
@@ -110,7 +124,7 @@
                     </select>
                 </div>
                 <div class="modal-actions">
-                    <button type="submit" class="btn btn-primary">Create</button>
+                    <button type="submit" class="btn btn-primary" id="userFormSubmit">Create</button>
                     <button type="button" class="btn btn-secondary" onclick="closeModal('createUserModal')">Cancel</button>
                 </div>
             </form>
@@ -133,96 +147,137 @@
         </div>
     </div>
 
-    <script src="js/universal.js"></script>
-    <script src="js/admin-features.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        function loadUsers() {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const search = document.getElementById('searchUsers').value.toLowerCase();
+        let editing = null;
+
+        function render() {
+            const search = document.getElementById('searchUsers').value.trim().toLowerCase();
             const role = document.getElementById('roleFilter').value;
             const status = document.getElementById('statusFilter').value;
-            
-            let filtered = users.filter(u => {
-                const matchSearch = !search || u.name?.toLowerCase().includes(search) || u.email.toLowerCase().includes(search);
-                const matchRole = !role || u.role === role;
-                const matchStatus = !status || u.status === status;
-                return matchSearch && matchRole && matchStatus;
-            });
-            
-            const tbody = document.getElementById('usersTable');
-            tbody.innerHTML = filtered.map(u => `
-                <tr>
-                    <td>${u.name || 'N/A'}</td>
-                    <td>${u.email}</td>
-                    <td><span class="badge badge-${u.role}">${u.role}</span></td>
-                    <td><span class="badge badge-${u.status === 'active' ? 'success' : 'warning'}">${u.status || 'active'}</span></td>
-                    <td>${new Date(u.createdAt || Date.now()).toLocaleDateString()}</td>
-                    <td>
-                        <button class="btn-icon" onclick="editUser('${u.email}')">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                        <button class="btn-icon" onclick="deactivateUser('${u.email}')">
-                            <i class="fas fa-ban"></i>
-                        </button>
-                    </td>
-                </tr>
-            `).join('');
+            const me = Store.user().id;
+
+            document.getElementById('usersTable').innerHTML = Store.list('users')
+                .filter(u => !search || `${u.name} ${u.email}`.toLowerCase().includes(search))
+                .filter(u => (!role || u.role === role) && (!status || u.status === status))
+                .map(u => `
+                    <tr>
+                        <td>${esc(u.name)}</td>
+                        <td>${esc(u.email)}</td>
+                        <td><span class="badge badge-${u.role}">${u.role}</span></td>
+                        <td><span class="badge badge-${u.status === 'active' ? 'success' : 'warning'}">${u.status}</span></td>
+                        <td>${formatDate(u.createdAt)}</td>
+                        <td>
+                            <button class="btn-icon" title="Edit" aria-label="Edit ${esc(u.name)}" onclick="editUser('${u.id}')"><i class="fas fa-edit"></i></button>
+                            ${u.id === me ? '' : `<button class="btn-icon" onclick="toggleUser('${u.id}')" title="${u.status === 'active' ? 'Deactivate' : 'Reactivate'}" aria-label="${u.status === 'active' ? 'Deactivate' : 'Reactivate'} ${esc(u.name)}">
+                                <i class="fas ${u.status === 'active' ? 'fa-ban' : 'fa-check'}"></i></button>`}
+                        </td>
+                    </tr>
+                `).join('') || '<tr><td colspan="6">No users found</td></tr>';
         }
 
-        function showCreateUserModal() {
-            document.getElementById('createUserModal').style.display = 'flex';
+        const show = id => { document.getElementById(id).style.display = 'flex'; };
+        const closeModal = id => { document.getElementById(id).style.display = 'none'; };
+
+        // The same form adds a person and edits one.
+        function openUserForm(user) {
+            editing = user;
+            document.getElementById('userFormTitle').textContent = user ? 'Edit User' : 'Create User';
+            document.getElementById('userFormSubmit').textContent = user ? 'Save' : 'Create';
+            document.getElementById('userName').value = user?.name || '';
+            document.getElementById('userEmail').value = user?.email || '';
+            document.getElementById('userEmail').disabled = Boolean(user);
+            document.getElementById('userRole').value = user?.role || 'student';
+            document.getElementById('userGrade').value = user?.grade || '';
+            show('createUserModal');
         }
 
-        function showImportModal() {
-            document.getElementById('importModal').style.display = 'flex';
-        }
+        const showCreateUserModal = () => openUserForm(null);
+        const editUser = id => openUserForm(Store.list('users').find(u => u.id === id));
+        const showImportModal = () => show('importModal');
 
-        function closeModal(id) {
-            document.getElementById(id).style.display = 'none';
-        }
-
-        document.getElementById('createUserForm').addEventListener('submit', (e) => {
+        document.getElementById('createUserForm').addEventListener('submit', async e => {
             e.preventDefault();
-            AdminFeatures.createUser({
-                name: document.getElementById('userName').value,
-                email: document.getElementById('userEmail').value,
-                role: document.getElementById('userRole').value,
-                grade: document.getElementById('userGrade').value
-            });
-            closeModal('createUserModal');
-            loadUsers();
+            const value = id => document.getElementById(id).value.trim();
+            const details = { name: value('userName'), role: value('userRole'), grade: value('userGrade') };
+            if (editing) {
+                await updateUser(editing.id, details, 'User updated.');
+                closeModal('createUserModal');
+                return;
+            }
+            try {
+                const created = await API.createUser({ ...details, email: value('userEmail') });
+                closeModal('createUserModal');
+                showPasswords([created]);
+            } catch (error) {
+                alert(error.message);
+            }
+            Store.refresh().catch(() => {});
         });
 
-        function importUsers() {
-            const file = document.getElementById('csvFile').files[0];
-            if (!file) return;
-            
-            const reader = new FileReader();
-            reader.onload = (e) => {
-                AdminFeatures.bulkImportUsers(e.target.result);
-                closeModal('importModal');
-                loadUsers();
-            };
-            reader.readAsText(file);
+        async function updateUser(id, changes, done) {
+            const users = Store.list('users').map(u => (u.id === id ? { ...u, ...changes } : u));
+            await reportSave(Store.save('users', users), done);
+            render();
         }
 
-        function editUser(email) {
-            Universal.showToast('Edit functionality - coming soon', 'info');
-        }
-
-        function deactivateUser(email) {
-            if (confirm('Deactivate this user?')) {
-                AdminFeatures.deactivateUser(email);
-                loadUsers();
+        function toggleUser(id) {
+            const user = Store.list('users').find(u => u.id === id);
+            const status = user.status === 'active' ? 'inactive' : 'active';
+            if (confirm(status === 'inactive' ? `Deactivate ${user.name}? They will not be able to sign in.` : `Reactivate ${user.name}?`)) {
+                updateUser(id, { status });
             }
         }
 
-        document.getElementById('searchUsers').addEventListener('input', loadUsers);
-        document.getElementById('roleFilter').addEventListener('change', loadUsers);
-        document.getElementById('statusFilter').addEventListener('change', loadUsers);
+        // Passwords are stored scrambled, so this is the only time they can be read.
+        function showPasswords(created) {
+            openDialog('Temporary passwords', `
+                <p>Give each person their password now. It is not shown again. They can change it on their Profile page.</p>
+                <table style="width: 100%; margin: 15px 0; border-collapse: collapse;">
+                    ${created.map(c => `<tr><td style="padding: 6px 0;">${esc(c.user.email)}</td><td><code style="font-size: 1.1rem;">${esc(c.temporaryPassword)}</code></td></tr>`).join('')}
+                </table>`);
+        }
 
-        document.addEventListener('DOMContentLoaded', loadUsers);
+        // Splits a CSV line, allowing commas inside quotes.
+        const splitCsv = line => [...line.matchAll(/("(?:[^"]|"")*"|[^,]*)(?:,|$)/g)]
+            .map(m => m[1].trim().replace(/^"|"$/g, '').replace(/""/g, '"')).slice(0, -1);
+
+        async function importUsers() {
+            const input = document.getElementById('csvFile');
+            if (!input.files[0]) {
+                alert('Choose a CSV file first.');
+                return;
+            }
+            const lines = (await input.files[0].text()).split(/\r?\n/).slice(1).filter(line => line.trim());
+            const created = [];
+            const failed = [];
+            for (const line of lines) {
+                const [name, email, role, grade] = splitCsv(`${line},`);
+                try {
+                    created.push(await API.createUser({ name, email, role: (role || 'student').toLowerCase(), grade }));
+                } catch (error) {
+                    failed.push(`${email || line}: ${error.message}`);
+                }
+            }
+            input.value = '';
+            closeModal('importModal');
+            if (created.length) showPasswords(created);
+            if (failed.length) alert(`${failed.length} could not be added:\n\n${failed.join('\n')}`);
+            Store.refresh().catch(() => {});
+        }
+
+        function exportUsers() {
+            downloadCsv('users', [['Name', 'Email', 'Role', 'Grade', 'Status'],
+                ...Store.list('users').map(u => [u.name, u.email, u.role, u.grade || '', u.status])]);
+        }
+
+        document.getElementById('searchUsers').addEventListener('input', render);
+        document.getElementById('roleFilter').addEventListener('change', render);
+        document.getElementById('statusFilter').addEventListener('change', render);
+        Store.live(render);
     </script>
 </body>
 </html>

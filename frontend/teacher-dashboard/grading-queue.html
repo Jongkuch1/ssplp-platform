@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Grading Queue - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/teacher-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,19 +14,32 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="teacher-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="teacher-dashboard.html" class="nav-link">Home</a>
-                <a href="teacher-courses.html" class="nav-link">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link active">Assignments</a>
-                <a href="teacher-students.html" class="nav-link">Students</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link">Analytics</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link active" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -68,7 +82,7 @@
             <div id="submissionContent"></div>
             
             <div class="form-group">
-                <label>Grade (0-100)</label>
+                <label id="gradeLabel" for="gradeInput">Grade</label>
                 <input type="number" id="gradeInput" min="0" max="100" required>
             </div>
 
@@ -84,95 +98,96 @@
         </div>
     </div>
 
-    <script src="js/universal.js"></script>
-    <script src="js/teacher-features.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        let currentSubmissionId = null;
+        let openId = null;
+
+        Store.ready(loadSubmissions);
 
         function loadSubmissions() {
-            const submissions = TeacherFeatures.getSubmissions();
-            const pending = submissions.filter(s => s.status !== 'graded');
-            
-            const tbody = document.getElementById('submissionsTable');
-            tbody.innerHTML = pending.length ? pending.map(s => `
+            document.getElementById('selectAllCheckbox').checked = false;
+            document.getElementById('submissionsTable').innerHTML = Store.list('submissions').filter(s => s.status !== 'graded').map(s => `
                 <tr>
-                    <td><input type="checkbox" class="submission-checkbox" value="${s.id}"></td>
-                    <td>${s.studentName || 'Student ' + s.studentId}</td>
-                    <td>${s.assignmentTitle || 'Assignment ' + s.assignmentId}</td>
-                    <td>${new Date(s.submittedAt).toLocaleDateString()}</td>
-                    <td><span class="badge badge-warning">${s.status}</span></td>
-                    <td>
-                        <button class="btn-icon" onclick="openGradingModal(${s.id})">
-                            <i class="fas fa-edit"></i>
-                        </button>
-                    </td>
+                    <td><input type="checkbox" class="submission-checkbox" value="${s.id}" aria-label="Select"></td>
+                    <td>${esc(s.studentName)}</td>
+                    <td>${esc(s.assignmentTitle)}</td>
+                    <td>${formatDate(s.submittedAt)}</td>
+                    <td><span class="badge badge-warning">${esc(s.status)}</span></td>
+                    <td><button class="btn btn-primary btn-sm" onclick="openGradingModal('${s.id}')">Grade</button></td>
                 </tr>
-            `).join('') : '<tr><td colspan="6">No pending submissions</td></tr>';
+            `).join('') || '<tr><td colspan="6">No pending submissions</td></tr>';
         }
+
+        const boxes = () => [...document.querySelectorAll('.submission-checkbox')];
+
+        document.getElementById('selectAllCheckbox').addEventListener('change', e => {
+            boxes().forEach(box => { box.checked = e.target.checked; });
+        });
 
         function selectAll() {
-            const checkboxes = document.querySelectorAll('.submission-checkbox');
-            const selectAll = document.getElementById('selectAllCheckbox');
-            checkboxes.forEach(cb => cb.checked = selectAll.checked);
+            boxes().forEach(box => { box.checked = true; });
+            document.getElementById('selectAllCheckbox').checked = true;
         }
 
-        document.getElementById('selectAllCheckbox').addEventListener('change', selectAll);
-
-        function bulkGrade() {
-            const selected = Array.from(document.querySelectorAll('.submission-checkbox:checked'))
-                .map(cb => parseInt(cb.value));
-            
-            if (!selected.length) {
-                Universal.showToast('No submissions selected', 'warning');
+        // Assignments can be out of any number of points, so a shared mark is a percentage.
+        async function bulkGrade() {
+            const chosen = new Set(boxes().filter(box => box.checked).map(box => box.value));
+            if (!chosen.size) {
+                alert('Select at least one submission.');
                 return;
             }
-
-            const grade = prompt('Enter grade for all selected (0-100):');
-            if (grade && grade >= 0 && grade <= 100) {
-                TeacherFeatures.bulkGrade(selected, parseInt(grade));
-                loadSubmissions();
+            const answer = prompt(`Percentage to give all ${chosen.size} selected (0-100):`);
+            if (answer === null) return;
+            const percent = Number(answer);
+            if (!answer.trim() || !(percent >= 0 && percent <= 100)) {
+                alert('Enter a number between 0 and 100.');
+                return;
             }
+            grade(s => chosen.has(s.id), s => ({ grade: Math.round((percent / 100) * s.totalPoints), comments: '' }));
         }
 
-        function openGradingModal(submissionId) {
-            currentSubmissionId = submissionId;
-            const submissions = TeacherFeatures.getSubmissions();
-            const submission = submissions.find(s => s.id == submissionId);
-            
+        function openGradingModal(id) {
+            openId = id;
+            const submission = Store.list('submissions').find(s => s.id === id);
+            const questions = Store.list('assignments').find(a => a.id === submission.assignmentId)?.questions || [];
             document.getElementById('submissionContent').innerHTML = `
-                <p><strong>Student:</strong> ${submission.studentName || 'Student ' + submission.studentId}</p>
-                <p><strong>Assignment:</strong> ${submission.assignmentTitle || 'Assignment ' + submission.assignmentId}</p>
-                <p><strong>Submitted:</strong> ${new Date(submission.submittedAt).toLocaleString()}</p>
-                <div class="submission-answer">
-                    <strong>Answer:</strong>
-                    <p>${submission.answer || 'No answer provided'}</p>
-                </div>
-            `;
-            
+                <p><strong>Student:</strong> ${esc(submission.studentName)}</p>
+                <p><strong>Assignment:</strong> ${esc(submission.assignmentTitle)}</p>
+                <p><strong>Submitted:</strong> ${formatDateTime(submission.submittedAt)}</p>
+                ${questions.length ? `<ol style="margin: 10px 0 10px 20px;">${questions.map(q => `<li>${esc(questionText(q))}</li>`).join('')}</ol>` : ''}
+                <div class="submission-answer"><strong>Answer:</strong><p style="white-space: pre-wrap;">${esc(submission.answer)}</p></div>`;
+            document.getElementById('gradeLabel').textContent = `Grade (0-${submission.totalPoints})`;
+            const input = document.getElementById('gradeInput');
+            input.max = submission.totalPoints;
+            input.value = '';
+            document.getElementById('commentsInput').value = '';
             document.getElementById('gradingModal').style.display = 'flex';
+            input.focus();
         }
 
         function closeGradingModal() {
             document.getElementById('gradingModal').style.display = 'none';
-            currentSubmissionId = null;
         }
 
         function submitGrade() {
-            const grade = parseInt(document.getElementById('gradeInput').value);
-            const comments = document.getElementById('commentsInput').value;
-            
-            if (grade < 0 || grade > 100) {
-                Universal.showToast('Grade must be between 0 and 100', 'error');
+            const input = document.getElementById('gradeInput');
+            if (!input.value || !input.reportValidity()) {
+                if (!input.value) alert('Enter a grade.');
                 return;
             }
-
-            TeacherFeatures.gradeSubmission(currentSubmissionId, grade, comments);
+            grade(s => s.id === openId, () => ({ grade: Number(input.value), comments: document.getElementById('commentsInput').value.trim() }));
             closeGradingModal();
-            loadSubmissions();
         }
 
-        document.addEventListener('DOMContentLoaded', loadSubmissions);
+        async function grade(matches, result) {
+            const submissions = Store.list('submissions').map(s =>
+                (matches(s) ? { ...s, ...result(s), status: 'graded', gradedAt: new Date().toISOString() } : s));
+            await reportSave(Store.save('submissions', submissions));
+            loadSubmissions();
+        }
     </script>
 </body>
 </html>

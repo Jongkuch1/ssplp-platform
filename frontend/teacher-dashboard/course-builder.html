@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Course Builder - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/teacher-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -13,19 +14,32 @@
         <div class="container">
             <div class="nav-brand">
                 <a href="teacher-dashboard.html">
-                    <img src="logo..png" alt="SSPLP Logo" class="logo">
+                    <img src="logo.svg" alt="SSPLP Logo" class="logo">
                     <span>SSPLP</span>
                 </a>
             </div>
-            <div class="nav-menu">
-                <a href="teacher-dashboard.html" class="nav-link">Home</a>
-                <a href="teacher-courses.html" class="nav-link active">Courses</a>
-                <a href="teacher-assignments.html" class="nav-link">Assignments</a>
-                <a href="teacher-students.html" class="nav-link">Students</a>
-                <a href="messaging.html" class="nav-link">Messages</a>
-                <a href="teacher-analytics.html" class="nav-link">Analytics</a>
+            <div class="nav-menu" id="navMenu">
+                <a href="teacher-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="teacher-courses.html" class="nav-link active" data-i18n="courses">Courses</a>
+                <a href="teacher-assignments.html" class="nav-link" data-i18n="assignments">Assignments</a>
+                <a href="teacher-students.html" class="nav-link" data-i18n="students">Students</a>
+                <a href="messaging.html" class="nav-link" data-i18n="messages">Messages</a>
+                <a href="teacher-analytics.html" class="nav-link" data-i18n="analytics">Analytics</a>
             </div>
-            <button id="logoutBtn" class="btn-signin">Logout</button>
+            <div class="nav-account">
+                <div class="language-switcher">
+                    <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
+                    <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
+                </div>
+                <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
+                    <span id="navProfilePic"></span>
+                    <span data-i18n="profile">Profile</span>
+                </a>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
+            </div>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
+            </button>
         </div>
     </nav>
 
@@ -44,11 +58,6 @@
                         <label>Subject *</label>
                         <select id="courseSubject" required>
                             <option value="">Select subject</option>
-                            <option value="Mathematics">Mathematics</option>
-                            <option value="English">English</option>
-                            <option value="Physics">Physics</option>
-                            <option value="Chemistry">Chemistry</option>
-                            <option value="Biology">Biology</option>
                         </select>
                     </div>
 
@@ -83,64 +92,54 @@
         </div>
     </section>
 
-    <script src="js/universal.js"></script>
-    <script src="js/teacher-features.js"></script>
-    <script src="js/app.js"></script>
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
+    <script src="js/core/i18n.js"></script>
+    <script src="js/core/app.js"></script>
     <script>
-        let moduleCount = 0;
+        fillSubjects('courseSubject');
 
         function addModule() {
-            moduleCount++;
-            const container = document.getElementById('modulesContainer');
-            const moduleDiv = document.createElement('div');
-            moduleDiv.className = 'module-item';
-            moduleDiv.innerHTML = `
+            const item = document.createElement('div');
+            item.className = 'module-item';
+            item.innerHTML = `
                 <div class="module-header">
-                    <h4>Module ${moduleCount}</h4>
-                    <button type="button" class="btn-icon" onclick="this.parentElement.parentElement.remove()">
-                        <i class="fas fa-trash"></i>
-                    </button>
+                    <h4></h4>
+                    <button type="button" class="btn-icon" aria-label="Remove module"><i class="fas fa-trash"></i></button>
                 </div>
-                <div class="form-group">
-                    <input type="text" placeholder="Module title" class="module-title" required>
-                </div>
-                <div class="form-group">
-                    <textarea placeholder="Module description" class="module-description" rows="2"></textarea>
-                </div>
-            `;
-            container.appendChild(moduleDiv);
+                <div class="form-group"><input type="text" placeholder="Module title" class="module-title" required></div>
+                <div class="form-group"><textarea placeholder="Short description" class="module-description" rows="2"></textarea></div>
+                <div class="form-group"><textarea placeholder="Lesson: write what students should read here" class="module-content" rows="8" required></textarea></div>`;
+            item.querySelector('button').addEventListener('click', () => {
+                item.remove();
+                numberModules();
+            });
+            document.getElementById('modulesContainer').appendChild(item);
+            numberModules();
         }
 
-        document.getElementById('courseForm').addEventListener('submit', (e) => {
-            e.preventDefault();
-            
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const modules = Array.from(document.querySelectorAll('.module-item')).map(m => ({
-                title: m.querySelector('.module-title').value,
-                description: m.querySelector('.module-description').value
-            }));
+        function numberModules() {
+            document.querySelectorAll('.module-item h4').forEach((title, i) => { title.textContent = `Module ${i + 1}`; });
+        }
 
-            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
-            const newCourse = {
-                id: Date.now(),
-                teacherId: user.id,
-                title: document.getElementById('courseTitle').value,
-                subject: document.getElementById('courseSubject').value,
-                grade: document.getElementById('courseGrade').value,
-                description: document.getElementById('courseDescription').value,
-                modules,
-                createdAt: new Date().toISOString(),
-                status: 'active'
+        document.getElementById('courseForm').addEventListener('submit', async e => {
+            e.preventDefault();
+            const value = id => document.getElementById(id).value.trim();
+            const course = {
+                id: newId(), teacherId: Store.user().id, title: value('courseTitle'), subject: value('courseSubject'),
+                grade: value('courseGrade'), description: value('courseDescription'),
+                modules: [...document.querySelectorAll('.module-item')].map(m => ({
+                    title: m.querySelector('.module-title').value.trim(),
+                    description: m.querySelector('.module-description').value.trim(),
+                    content: m.querySelector('.module-content').value.trim()
+                })),
+                createdAt: new Date().toISOString(), status: 'pending'
             };
-            
-            courses.push(newCourse);
-            localStorage.setItem('courses', JSON.stringify(courses));
-            
-            alert('Course created successfully!');
-            window.location.href = 'teacher-courses.html';
+            const saved = await reportSave(Store.save('courses', [...Store.list('courses'), course]),
+                'Course created. Students will see it once an administrator approves it.');
+            if (saved) location.href = 'teacher-courses.html';
         });
 
-        // Add first module by default
         addModule();
     </script>
 </body>

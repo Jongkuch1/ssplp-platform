@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Admin Dashboard - Learn South Sudan</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="css/admin-features.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
@@ -22,21 +23,21 @@
                 <a href="admin-users.html" class="nav-link" data-i18n="users">Users</a>
                 <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
                 <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
-                <a href="admin-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
                 <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
-                    <div id="navProfilePic" style="width: 32px; height: 32px; border-radius: 50%; background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 2px solid #6d28d9;">A</div>
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
                 <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle" id="navToggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -104,9 +105,13 @@
                                 <i class="fas fa-check-circle"></i>
                                 <span data-i18n="approveContent">Approve Content</span>
                             </a>
-                            <a href="reports-generator.html" class="quick-action">
+                            <a href="admin-reports.html" class="quick-action">
                                 <i class="fas fa-file-alt"></i>
                                 <span data-i18n="generateReports">Generate Reports</span>
+                            </a>
+                            <a href="content-management.html" class="quick-action">
+                                <i class="fas fa-folder-open"></i>
+                                <span>Learning Files</span>
                             </a>
                             <a href="system-settings.html" class="quick-action">
                                 <i class="fas fa-cog"></i>
@@ -129,10 +134,10 @@
                                 <strong><span data-i18n="status">Status</span>:</strong> <span data-i18n="running">Running</span>
                             </div>
                             <div class="info-item">
-                                <strong><span data-i18n="builtWith">Built with</span>:</strong> HTML/CSS/JavaScript
+                                <strong><span data-i18n="builtWith">Built with</span>:</strong> HTML, CSS, JavaScript, Node.js
                             </div>
                             <div class="info-item">
-                                <strong><span data-i18n="storage">Storage</span>:</strong> <span data-i18n="browserStorage">Browser (LocalStorage)</span>
+                                <strong><span data-i18n="storage">Storage</span>:</strong> MongoDB
                             </div>
                             <div class="info-item">
                                 <strong><span data-i18n="offline">Offline</span>:</strong> <span data-i18n="yes">Yes</span>
@@ -145,108 +150,50 @@
     </section>
 
     <script src="js/core/api.js"></script>
-    <script src="js/data-sync.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
-    <script src="js/seed-data.js"></script>
-    <script src="js/core/universal.js"></script>
-    <script src="js/admin/admin-features.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        // Load performance metrics
-        document.addEventListener('DOMContentLoaded', () => {
-            const user = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const userName = user.name || translateRole('admin');
-            document.getElementById('adminName').textContent = userName;
-            
-            // Load profile picture with initials or uploaded image
-            const profilePic = document.getElementById('navProfilePic');
-            if (user.profilePic) {
-                profilePic.innerHTML = `<img src="${user.profilePic}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-            } else if (user.name) {
-                const initials = user.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-                profilePic.textContent = initials;
+        const LABELS = {
+            en: {
+                requestsPerHour: 'Requests/Hour', avgResponseTime: 'Avg Response Time', errorRate: 'Error Rate',
+                concurrentUsers: 'Concurrent Users', uptime: 'Running since', noSecurityAlerts: 'No security alerts',
+                failedLogins: 'failed sign-ins in the last hour'
+            },
+            ar: {
+                requestsPerHour: 'الطلبات/الساعة', avgResponseTime: 'متوسط وقت الاستجابة', errorRate: 'معدل الخطأ',
+                concurrentUsers: 'المستخدمون المتزامنون', uptime: 'يعمل منذ', noSecurityAlerts: 'لا توجد تنبيهات أمنية',
+                failedLogins: 'محاولات دخول فاشلة في الساعة الأخيرة'
             }
-            
-            // Load real data
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const courses = JSON.parse(localStorage.getItem('courses') || '[]');
-            const quizzes = JSON.parse(localStorage.getItem('quizzes') || '[]');
-            const assignments = JSON.parse(localStorage.getItem('assignments') || '[]');
-            
-            // Total users
+        };
+
+        Store.live(() => {
+            const users = Store.list('users');
+            const metrics = readJSON('metrics', {});
+            const labels = LABELS[getCurrentLanguage()] || LABELS.en;
+            const monthAgo = Date.now() - 30 * 86400000;
+            const seconds = metrics.uptimeSeconds || 0;
+            const uptime = seconds < 3600 ? `${Math.floor(seconds / 60)} min`
+                : seconds < 86400 ? `${Math.floor(seconds / 3600)} h` : `${Math.floor(seconds / 86400)} d`;
+
+            document.getElementById('adminName').textContent = Store.user().name || translateRole('admin');
             document.getElementById('totalUsers').textContent = users.length;
-            
-            // Active users (last 30 days)
-            const thirtyDaysAgo = Date.now() - (30 * 86400000);
-            const activeUsers = users.filter(u => {
-                const lastActive = u.lastActive ? new Date(u.lastActive).getTime() : new Date(u.createdAt || Date.now()).getTime();
-                return lastActive > thirtyDaysAgo;
-            }).length;
-            document.getElementById('activeUsers').textContent = activeUsers;
-            
-            // System uptime (client-side = 100%)
-            document.getElementById('systemUptime').textContent = '100%';
-            
-            // Pending approvals (courses + quizzes + assignments)
-            const pending = courses.filter(c => c.status === 'pending').length + 
-                           quizzes.filter(q => q.status === 'pending').length + 
-                           assignments.filter(a => a.status === 'pending').length;
-            document.getElementById('pendingApprovals').textContent = pending;
-            
-            const metrics = AdminFeatures.getPerformanceMetrics();
-            const metricsContainer = document.getElementById('performanceMetrics');
-            const securityContainer = document.getElementById('securityAlerts');
-            const lang = getCurrentLanguage();
-            
-            const labels = {
-                en: {
-                    requestsPerHour: 'Requests/Hour',
-                    avgResponseTime: 'Avg Response Time',
-                    errorRate: 'Error Rate',
-                    concurrentUsers: 'Concurrent Users',
-                    uptime: 'Uptime',
-                    noSecurityAlerts: 'No security alerts'
-                },
-                ar: {
-                    requestsPerHour: 'الطلبات/الساعة',
-                    avgResponseTime: 'متوسط وقت الاستجابة',
-                    errorRate: 'معدل الخطأ',
-                    concurrentUsers: 'المستخدمون المتزامنون',
-                    uptime: 'وقت التشغيل',
-                    noSecurityAlerts: 'لا توجد تنبيهات أمنية'
-                }
-            };
-            
-            const t = labels[lang];
-            
-            metricsContainer.innerHTML = `
-                <div class="info-item">
-                    <strong>${t.requestsPerHour}:</strong> ${metrics.requestsPerHour}
-                </div>
-                <div class="info-item">
-                    <strong>${t.avgResponseTime}:</strong> ${metrics.avgResponseTime.toFixed(2)}ms
-                </div>
-                <div class="info-item">
-                    <strong>${t.errorRate}:</strong> ${metrics.errorRate.toFixed(2)}%
-                </div>
-                <div class="info-item">
-                    <strong>${t.concurrentUsers}:</strong> ${metrics.concurrentUsers}
-                </div>
-                <div class="info-item">
-                    <strong>${t.uptime}:</strong> ${metrics.uptime}%
-                </div>
-            `;
-            
-            securityContainer.innerHTML = `<p>${t.noSecurityAlerts}</p>`;
-            
-            // Re-translate page after dynamic content is loaded
+            document.getElementById('activeUsers').textContent = users.filter(u => new Date(u.lastActive || u.createdAt) > monthAgo).length;
+            document.getElementById('systemUptime').textContent = uptime;
+            document.getElementById('pendingApprovals').textContent = pendingContent().length;
+
+            const row = (label, value) => `<div class="info-item"><strong>${label}:</strong> ${value}</div>`;
+            document.getElementById('performanceMetrics').innerHTML =
+                row(labels.requestsPerHour, metrics.requestsPerHour ?? 0) +
+                row(labels.avgResponseTime, `${(metrics.avgResponseTime ?? 0).toFixed(1)} ms`) +
+                row(labels.errorRate, `${(metrics.errorRate ?? 0).toFixed(1)}%`) +
+                row(labels.concurrentUsers, metrics.concurrentUsers ?? 0) +
+                row(labels.uptime, formatDateTime(Date.now() - seconds * 1000));
+
+            document.getElementById('securityAlerts').innerHTML = securityAlerts().map(alert => `
+                <div class="alert alert-high"><i class="fas fa-exclamation-triangle"></i> ${esc(alert.user)}: ${alert.count} ${labels.failedLogins}</div>
+            `).join('') || `<p>${labels.noSecurityAlerts}</p>`;
             translatePage();
-        });
-    </script>
-    <script>
-        // Mobile menu toggle
-        document.getElementById('navToggle')?.addEventListener('click', function() {
-            document.getElementById('navMenu')?.classList.toggle('active');
         });
     </script>
 </body>

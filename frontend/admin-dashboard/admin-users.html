@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manage Users - SSPLP</title>
     <link rel="stylesheet" href="css/style.css">
+    <link rel="icon" href="logo.svg" type="image/svg+xml">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 </head>
 <body>
@@ -17,25 +18,25 @@
                 </a>
             </div>
             <div class="nav-menu" id="navMenu">
-                <a href="admin-dashboard.html" class="nav-link">Home</a>
-                <a href="admin-users.html" class="nav-link active">Users</a>
-                <a href="admin-content.html" class="nav-link">Content Approval</a>
-                <a href="admin-reports.html" class="nav-link">Reports</a>
-                <a href="admin-settings.html" class="nav-link">System Settings</a>
+                <a href="admin-dashboard.html" class="nav-link" data-i18n="home">Home</a>
+                <a href="admin-users.html" class="nav-link active" data-i18n="users">Users</a>
+                <a href="admin-content.html" class="nav-link" data-i18n="contentApproval">Content Approval</a>
+                <a href="admin-reports.html" class="nav-link" data-i18n="reports">Reports</a>
+                <a href="system-settings.html" class="nav-link" data-i18n="systemSettings">System Settings</a>
             </div>
-            <div style="display: flex; gap: 10px; align-items: center;">
+            <div class="nav-account">
                 <div class="language-switcher">
                     <button class="lang-btn" data-lang="en" onclick="setLanguage('en')">EN</button>
                     <button class="lang-btn" data-lang="ar" onclick="setLanguage('ar')">AR</button>
                 </div>
                 <a href="profile.html" class="btn-secondary" id="profileBtn" style="padding: 8px 16px; display: flex; align-items: center; gap: 8px;">
-                    <div id="navProfilePic" style="width: 32px; height: 32px; border-radius: 50%; background: #6d28d9; color: white; display: flex; align-items: center; justify-content: center; font-weight: bold; font-size: 14px; border: 2px solid #6d28d9;">A</div>
+                    <span id="navProfilePic"></span>
                     <span data-i18n="profile">Profile</span>
                 </a>
-                <button id="logoutBtn" class="btn-signin">Logout</button>
+                <button id="logoutBtn" class="btn-signin" data-i18n="logout">Logout</button>
             </div>
-            <button class="nav-toggle" id="navToggle">
-                <i class="fas fa-bars"></i>
+            <button class="nav-toggle" id="navToggle" aria-label="Menu">
+                &#9776;
             </button>
         </div>
     </nav>
@@ -75,62 +76,48 @@
         </div>
     </section>
 
+    <script src="js/core/api.js"></script>
+    <script src="js/core/store.js"></script>
     <script src="js/core/i18n.js"></script>
-    <script src="js/seed-data.js"></script>
     <script src="js/core/app.js"></script>
     <script>
-        function renderUserList() {
-            const users = JSON.parse(localStorage.getItem('users') || '[]');
-            const students = users.filter(u => u.role === 'student');
-            const teachers = users.filter(u => u.role === 'teacher');
-            const admins = users.filter(u => u.role === 'admin');
-            
+        const ROLES = {
+            student: ['fa-user-graduate', '#2563eb'],
+            teacher: ['fa-chalkboard-teacher', '#10b981'],
+            admin: ['fa-user-shield', '#ef4444']
+        };
+
+        Store.live(() => {
+            const users = Store.list('users');
+            const count = role => formatNumber(users.filter(u => u.role === role).length);
             document.getElementById('totalUsers').textContent = formatNumber(users.length);
-            document.getElementById('totalStudents').textContent = formatNumber(students.length);
-            document.getElementById('totalTeachers').textContent = formatNumber(teachers.length);
-            document.getElementById('totalAdmins').textContent = formatNumber(admins.length);
-            
-            const roleIcons = {
-                student: 'fa-user-graduate',
-                teacher: 'fa-chalkboard-teacher',
-                admin: 'fa-user-shield'
-            };
-            
-            const roleColors = {
-                student: '#2563eb',
-                teacher: '#10b981',
-                admin: '#ef4444'
-            };
-            
+            document.getElementById('totalStudents').textContent = count('student');
+            document.getElementById('totalTeachers').textContent = count('teacher');
+            document.getElementById('totalAdmins').textContent = count('admin');
+
             document.getElementById('usersList').innerHTML = users.map(u => {
-                const userName = u.name || 'Unknown User';
-                const userRole = translateRole(u.role || 'student');
-                const gradeInfo = u.grade ? `• ${t('grade')} ${formatNumber(u.grade)} ` : '';
+                const [icon, colour] = ROLES[u.role] || ['fa-user', '#6b7280'];
                 return `
                     <div class="activity-item" style="padding: 15px; border-bottom: 1px solid #e5e7eb; display: flex; align-items: center; gap: 15px;">
-                        <i class="fas ${roleIcons[u.role] || 'fa-user'}" style="color: ${roleColors[u.role] || '#6b7280'}; font-size: 1.5rem;"></i>
-                        <div style="flex: 1;">
-                            <strong>${userName}</strong>
-                            <p style="margin: 5px 0; color: #6b7280;">${userRole} ${gradeInfo}• ${u.email}</p>
+                        <i class="fas ${icon}" style="color: ${colour}; font-size: 1.5rem;"></i>
+                        <div style="flex: 1; min-width: 0; overflow-wrap: anywhere;">
+                            <strong>${esc(u.name)}</strong>
+                            <p style="margin: 5px 0; color: #6b7280;">${translateRole(u.role)} ${u.grade ? `• ${t('grade')} ${formatNumber(u.grade)} ` : ''}• ${esc(u.email)}${u.status === 'inactive' ? ' • Inactive' : ''}</p>
                         </div>
-                        <button class="btn btn-primary btn-sm" onclick="alert('User: ${userName}\\nEmail: ${u.email}\\nRole: ${userRole}\\nStatus: ${u.status || 'active'}')">${t('view')}</button>
-                    </div>
-                `;
+                        <button class="btn btn-primary btn-sm" onclick="viewUser('${u.id}')">${t('view')}</button>
+                    </div>`;
             }).join('');
-        }
-        
-        document.addEventListener('DOMContentLoaded', () => {
-            const currentUser = JSON.parse(localStorage.getItem('currentUser') || '{}');
-            const profilePic = document.getElementById('navProfilePic');
-            if (currentUser.profilePic) {
-                profilePic.innerHTML = `<img src="${currentUser.profilePic}" style="width: 100%; height: 100%; border-radius: 50%; object-fit: cover;">`;
-            } else if (currentUser.name) {
-                const initials = currentUser.name.split(' ').map(n => n[0]).join('').toUpperCase().substring(0, 2);
-                profilePic.textContent = initials;
-            }
-            
-            renderUserList();
+            translatePage();
         });
+
+        function viewUser(id) {
+            const user = Store.list('users').find(u => u.id === id);
+            const line = (label, value) => (value ? `<p><strong>${label}:</strong> ${esc(value)}</p>` : '');
+            openDialog(user.name, line('Email', user.email) + line('Role', translateRole(user.role)) + line('Status', user.status) +
+                line('Grade', user.grade) + line('Subjects', (user.subjects || []).join(', ')) +
+                line('Joined', formatDate(user.createdAt)) + line('Last active', formatDateTime(user.lastActive)) +
+                '<a href="user-management.html" class="btn btn-primary" style="margin-top: 15px;">Edit in User Management</a>');
+        }
     </script>
 </body>
 </html>

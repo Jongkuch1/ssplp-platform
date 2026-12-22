@@ -7,8 +7,9 @@ const quizSchema = new mongoose.Schema({
   teacherId: { type: mongoose.Schema.Types.ObjectId, ref: 'User', required: true },
   questions: [{
     question: String,
-    options: [String],
-    correctAnswer: Number
+    // Either { A: '...', B: '...' } with correctAnswer 'A', or a list with an index.
+    options: mongoose.Schema.Types.Mixed,
+    correctAnswer: mongoose.Schema.Types.Mixed
   }],
   timeLimit: Number,
   status: { type: String, enum: ['pending', 'approved', 'rejected'], default: 'pending' },

@@ -26,7 +26,7 @@ class NotificationSystem {
         if ('Notification' in window && Notification.permission === 'granted') {
             new Notification('SSPLP', {
                 body: notification.message,
-                icon: 'logo..png'
+                icon: 'logo.svg'
             });
         }
     }
