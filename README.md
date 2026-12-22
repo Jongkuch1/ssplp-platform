@@ -14,18 +14,19 @@
 
 ## 📋 Table of Contents
 
-- [Overview](#overview)
-- [Features](#features)
-- [Tech Stack](#tech-stack)
-- [Prerequisites](#prerequisites)
-- [Local Development Setup](#local-development-setup)
-- [Production Deployment](#production-deployment)
-- [Project Structure](#project-structure)
-- [Demo Accounts](#demo-accounts)
-- [API Documentation](#api-documentation)
-- [Troubleshooting](#troubleshooting)
-- [Contributing](#contributing)
-- [License](#license)
+- [Overview](#-overview)
+- [Screenshots](#-screenshots)
+- [Features](#-features)
+- [Tech Stack](#-tech-stack)
+- [Prerequisites](#-prerequisites)
+- [Local Development Setup](#-local-development-setup)
+- [Production Deployment](#-production-deployment)
+- [Project Structure](#-project-structure)
+- [Demo Accounts](#-demo-accounts)
+- [API Documentation](#-api-documentation)
+- [Troubleshooting](#-troubleshooting)
+- [Contributing](#-contributing)
+- [License](#-license)
 
 ---
 
@@ -42,6 +43,33 @@ SSPLP is a comprehensive educational platform featuring:
 - ✅ Admin monitoring and content management
 
 **Built specifically for South Sudan's educational context with low-bandwidth optimization.**
+
+---
+
+## 📸 Screenshots
+
+**Live site:** https://ssplp-platform.onrender.com
+
+### Student dashboard
+What to do next, with the nearest date on top, and an exercise book for each subject.
+
+![Student dashboard with a to-do list, progress and subject books](docs/screenshots/student.png)
+
+### Teacher dashboard
+Work to grade and session requests come first, then the teacher's own courses.
+
+![Teacher dashboard with work to grade, courses and upcoming sessions](docs/screenshots/teacher.png)
+
+### Admin dashboard
+Content waiting for approval, security alerts and platform figures.
+
+![Admin dashboard with content waiting for approval and user counts](docs/screenshots/admin.png)
+
+### Subjects
+![All 15 subjects shown as exercise books](docs/screenshots/subjects.png)
+
+### On a phone
+![Student dashboard and menu on a phone](docs/screenshots/phone.png)
 
 ---
 
